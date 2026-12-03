@@ -53,6 +53,20 @@ export async function activities(req, res) {
       .lean(),
   });
 }
+export async function dailyVoiceSummary(req, res) {
+  const now = new Date();
+  const offset = Number(req.query.offset);
+  if (!Number.isInteger(offset) || Math.abs(offset) > 840) return res.sendStatus(400);
+  const local = new Date(now.getTime() - offset * 60000);
+  local.setUTCHours(0, 0, 0, 0);
+  const window = { $gte: new Date(local.getTime() + offset * 60000), $lte: now };
+  const workspaceId = req.user.workspaceId;
+  const [enquiries, orders] = await Promise.all([
+    LeadModel.countDocuments({ workspaceId, source: 'Public inquiry form', createdAt: window }),
+    ProposalModel.countDocuments({ workspaceId, acceptedAt: window }),
+  ]);
+  res.json({ data: { enquiries, orders } });
+}
 export async function createDraft(req, res) {
   const p = z
     .object({

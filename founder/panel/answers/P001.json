@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "convenience",
+  "reason": "The 6 months free with done-for-you setup removes the setup friction that made HoneyBook/Dubsado a waste of time. Magic-link review alone saves me hours chasing feedback in DMs.",
+  "objection": "I've been burned by CRMs that promise automation but need constant babysitting — how do I know this won't become another HoneyBook?",
+  "would_change_my_mind": "Seeing a real editor's workflow in a 5-min demo video — not a marketing cut — showing the form → proposal → review → invoice flow working end-to-end without manual steps.",
+  "price_too_cheap": 15,
+  "price_cheap": 29,
+  "price_expensive": 59,
+  "price_too_expensive": 89
+}

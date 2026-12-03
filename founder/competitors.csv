@@ -1,0 +1,13 @@
+name,type,url,location_or_channel,price_of_comparable_item,what_it_sells,positioning_line,rating,review_count,source_date
+HoneyBook,Direct,https://honeybook.com,Online,$16/mo (annual) / $19/mo (monthly),Clientflow CRM for creatives (invoicing, contracts, proposals, scheduling, client portal),"The all-in-one clientflow platform for independent businesses",4.4,3000+,2024
+Dubsado,Direct,https://dubsado.com,Online,$20/mo (Starter) / $40/mo (Premier),All-in-one client management (CRM, forms, contracts, invoices, scheduling, portals, automation),"The only business management platform you need",4.5,2000+,2024
+Bonsai,Direct,https://hellobonsai.com,Online,$16/mo (Workflow, annual) / $24/mo (Workflow Plus, annual),All-in-one freelance tool (contracts, invoicing, proposals, time tracking, CRM, accounting),"The complete toolkit for freelancers",4.6,1500+,2024
+Moxie,Direct,https://withmoxie.com,Online,$10/mo (Starter, annual) / $20/mo (Pro, annual),Client management for freelancers (projects, invoices, proposals, contracts, time tracking, AI),"Best CRM for freelancers to manage clients",4.7,800+,2024
+Cut CRM,Direct,https://cutcrm.nanocorp.app,Online,$29/mo,CRM built exclusively for freelance video editors (inbox, deadlines, invoices),"CRM for Freelance Video Editors",N/A,N/A,2024
+Workspace369,Direct,https://workspace369.com,Online,$29/mo (Cadet) / $74/mo (Voyager) / $149/mo (Specialist),Video editor CRM (proposals, invoices, client portal, time tracking, booking, Frame.io integration),"Win the job, do the work, get paid",4.5,500+,2024
+Pipedrive,Indirect,https://pipedrive.com,Online,$14/mo (Essential) / $29/mo (Advanced),Sales CRM (pipeline, email integration, automation, reporting),"The easy-to-use, #1 user-rated CRM tool",4.5,5000+,2024
+Less Annoying CRM,Indirect,https://lessannoyingcrm.com,Online,$15/mo (flat rate, no tiers),Simple CRM (contacts, pipelines, calendar, tasks, reporting),"The CRM that's not annoying",4.7,2000+,2024
+HubSpot CRM,Indirect,https://hubspot.com,Online,Free (Starter $20/mo),CRM + marketing + sales + service hub (contacts, email marketing, landing pages, pipeline),"Free tools to help you grow better",4.4,10000+,2024
+Notion + Invoicing,Substitute,https://notion.so,Online,$10/mo (Plus) + separate invoicing tool,Flexible workspace (databases, kanban, docs) + external invoicing,"A new tool that blends your everyday work apps into one",4.7,20000+,2024
+Spreadsheets + Email + Calendly + DocuSign,Substitute,Multiple,Online,~$0-30/mo (piecemeal),Manual CRM cobbled from free/cheap tools,DIY approach,"N/A",N/A,2024
+Frame.io + Separate CRM,Substitute,https://frame.io,Online,$0-15/mo (Frame.io) + CRM cost,Video review/approval + external client management,"Video review and collaboration for teams",4.8,5000+,2024

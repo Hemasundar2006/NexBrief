@@ -1,0 +1,13 @@
+{
+  "id": "P018",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My clients communicate via email and iMessage — they won't fill out a branded form or use a portal. If the client doesn't engage with step one, the whole workflow collapses.",
+  "objection": "My clients won't use a portal — they just reply to email or iMessage",
+  "would_change_my_mind": "Proof that real clients actually fill out these forms and that it measurably increases close rates or project value for editors like me",
+  "price_too_cheap": 10,
+  "price_cheap": 18,
+  "price_expensive": 45,
+  "price_too_expensive": 65
+}

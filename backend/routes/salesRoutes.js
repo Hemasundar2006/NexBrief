@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   activities,
+  dailyVoiceSummary,
   createDraft,
   listDrafts,
   createProposal,
@@ -15,6 +16,7 @@ import { rateLimit } from "../middleware/security.js";
 
 const router = Router();
 router.use(requireAuth);
+router.get('/voice-summary', requirePermission('leads:read'), requirePermission('proposals:read'), asyncHandler(dailyVoiceSummary));
 router.get(
   "/pipeline",
   requirePermission("pipeline:read"),

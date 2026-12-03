@@ -1,0 +1,13 @@
+{
+  "id": "P006",
+  "buys": true,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I'm drowning in admin across 3+ client projects a month and actively look for automation tools. The 6-month free trial with done-for-you setup means I can test it risk-free.",
+  "objection": "If I stop paying after the free period, do I lose all my client data, proposals, and forms? I can't risk vendor lock-in with my client history.",
+  "would_change_my_mind": "Clear guarantee that I can export all client data, proposals, and forms in a standard format (CSV/JSON) anytime, even after canceling.",
+  "price_too_cheap": 10,
+  "price_cheap": 19,
+  "price_expensive": 39,
+  "price_too_expensive": 59
+}

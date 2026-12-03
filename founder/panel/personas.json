@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Omar",
+  "age": 24,
+  "segment": "High-volume / studio owner (8+ yrs)",
+  "income": 183000,
+  "behaviour": "Automation seeker",
+  "behaviour_how": "Actively looks for tools that reduce manual work; tries Zapier, Make, AI workflows.",
+  "objection": "I've tried HoneyBook/Dubsado and they were more work than they saved",
+  "habit": "You send wetransfer/Drive links for deliverables and chase feedback in DMs"
+ },
+ {
+  "id": "P002",
+  "name": "Raj",
+  "age": 33,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 55000,
+  "behaviour": "Peer-recommended",
+  "behaviour_how": "Buys what trusted editors in their community use; follows YouTube/Discord recommendations.",
+  "objection": "I need Frame.io for review — another tool is just more tabs",
+  "habit": "You follow 3+ video editor YouTubers and are in 2+ editor Discords/Slacks"
+ },
+ {
+  "id": "P003",
+  "name": "Emil",
+  "age": 35,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 95000,
+  "behaviour": "Revenue-focused",
+  "behaviour_how": "Buys only what directly increases close rate or average project value; ROI-obsessed.",
+  "objection": "What happens when the payment integration fails or AI times out?",
+  "habit": "You communicate with clients via iMessage, WhatsApp, or email — not a portal"
+ },
+ {
+  "id": "P004",
+  "name": "Owen",
+  "age": 40,
+  "segment": "High-volume / studio owner (8+ yrs)",
+  "income": 244000,
+  "behaviour": "Automation seeker",
+  "behaviour_how": "Actively looks for tools that reduce manual work; tries Zapier, Make, AI workflows.",
+  "objection": "$29-49/mo is too much for a CRM when I already pay for editing software",
+  "habit": "You've lost a deposit or had a client ghost after the first revision round"
+ },
+ {
+  "id": "P005",
+  "name": "Sana",
+  "age": 45,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 107000,
+  "behaviour": "Tool minimalist",
+  "behaviour_how": "Uses Notion + Gmail + Calendly + spreadsheets; hates paying for redundant tools.",
+  "objection": "I need Frame.io for review — another tool is just more tabs",
+  "habit": "You've lost a deposit or had a client ghost after the first revision round"
+ },
+ {
+  "id": "P006",
+  "name": "Maya",
+  "age": 36,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 37000,
+  "behaviour": "Automation seeker",
+  "behaviour_how": "Actively looks for tools that reduce manual work; tries Zapier, Make, AI workflows.",
+  "objection": "If I stop paying, do I lose access to my client data and proposals?",
+  "habit": "You do your own taxes or use a CPA; accounting software is a separate headache"
+ },
+ {
+  "id": "P007",
+  "name": "Selin",
+  "age": 36,
+  "segment": "High-volume / studio owner (8+ yrs)",
+  "income": 128000,
+  "behaviour": "Skeptical switcher",
+  "behaviour_how": "Burned by HoneyBook/Dubsado/Bonsai; needs proof before migrating workflows.",
+  "objection": "My clients won't use a portal — they just reply to email or iMessage",
+  "habit": "You communicate with clients via iMessage, WhatsApp, or email — not a portal"
+ },
+ {
+  "id": "P008",
+  "name": "Ruby",
+  "age": 38,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 30000,
+  "behaviour": "Brand-conscious pro",
+  "behaviour_how": "Values client-facing polish; pays for white-label portals, custom domains, branded proposals.",
+  "objection": "What happens when the payment integration fails or AI times out?",
+  "habit": "You follow 3+ video editor YouTubers and are in 2+ editor Discords/Slacks"
+ },
+ {
+  "id": "P009",
+  "name": "Nora",
+  "age": 25,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 62000,
+  "behaviour": "Automation seeker",
+  "behaviour_how": "Actively looks for tools that reduce manual work; tries Zapier, Make, AI workflows.",
+  "objection": "I've tried HoneyBook/Dubsado and they were more work than they saved",
+  "habit": "You follow 3+ video editor YouTubers and are in 2+ editor Discords/Slacks"
+ },
+ {
+  "id": "P010",
+  "name": "Fatima",
+  "age": 27,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 53000,
+  "behaviour": "Brand-conscious pro",
+  "behaviour_how": "Values client-facing polish; pays for white-label portals, custom domains, branded proposals.",
+  "objection": "$29-49/mo is too much for a CRM when I already pay for editing software",
+  "habit": "You edit in Premiere/DaVinci/Final Cut 6+ hours a day"
+ },
+ {
+  "id": "P011",
+  "name": "Tariq",
+  "age": 30,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 95000,
+  "behaviour": "Tool minimalist",
+  "behaviour_how": "Uses Notion + Gmail + Calendly + spreadsheets; hates paying for redundant tools.",
+  "objection": "I've tried HoneyBook/Dubsado and they were more work than they saved",
+  "habit": "You do your own taxes or use a CPA; accounting software is a separate headache"
+ },
+ {
+  "id": "P012",
+  "name": "Felix",
+  "age": 32,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 54000,
+  "behaviour": "Brand-conscious pro",
+  "behaviour_how": "Values client-facing polish; pays for white-label portals, custom domains, branded proposals.",
+  "objection": "What happens when the payment integration fails or AI times out?",
+  "habit": "You've lost a deposit or had a client ghost after the first revision round"
+ },
+ {
+  "id": "P013",
+  "name": "Zoe",
+  "age": 27,
+  "segment": "High-volume / studio owner (8+ yrs)",
+  "income": 135000,
+  "behaviour": "Peer-recommended",
+  "behaviour_how": "Buys what trusted editors in their community use; follows YouTube/Discord recommendations.",
+  "objection": "If I stop paying, do I lose access to my client data and proposals?",
+  "habit": "You've lost a deposit or had a client ghost after the first revision round"
+ },
+ {
+  "id": "P014",
+  "name": "Dev",
+  "age": 39,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 86000,
+  "behaviour": "Brand-conscious pro",
+  "behaviour_how": "Values client-facing polish; pays for white-label portals, custom domains, branded proposals.",
+  "objection": "My clients won't use a portal — they just reply to email or iMessage",
+  "habit": "You communicate with clients via iMessage, WhatsApp, or email — not a portal"
+ },
+ {
+  "id": "P015",
+  "name": "Yusuf",
+  "age": 27,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 104000,
+  "behaviour": "Revenue-focused",
+  "behaviour_how": "Buys only what directly increases close rate or average project value; ROI-obsessed.",
+  "objection": "Setting up packages and forms takes time I don't have between edits",
+  "habit": "You've lost a deposit or had a client ghost after the first revision round"
+ },
+ {
+  "id": "P016",
+  "name": "Theo",
+  "age": 29,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 40000,
+  "behaviour": "Tool minimalist",
+  "behaviour_how": "Uses Notion + Gmail + Calendly + spreadsheets; hates paying for redundant tools.",
+  "objection": "AI proposals sound generic — clients will know I didn't write them",
+  "habit": "You follow 3+ video editor YouTubers and are in 2+ editor Discords/Slacks"
+ },
+ {
+  "id": "P017",
+  "name": "Alma",
+  "age": 35,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 29000,
+  "behaviour": "Tool minimalist",
+  "behaviour_how": "Uses Notion + Gmail + Calendly + spreadsheets; hates paying for redundant tools.",
+  "objection": "$29-49/mo is too much for a CRM when I already pay for editing software",
+  "habit": "You've built a Notion dashboard for projects but it's getting messy"
+ },
+ {
+  "id": "P018",
+  "name": "Freya",
+  "age": 40,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 74000,
+  "behaviour": "Revenue-focused",
+  "behaviour_how": "Buys only what directly increases close rate or average project value; ROI-obsessed.",
+  "objection": "My clients won't use a portal — they just reply to email or iMessage",
+  "habit": "You do your own taxes or use a CPA; accounting software is a separate headache"
+ },
+ {
+  "id": "P019",
+  "name": "Harper",
+  "age": 32,
+  "segment": "Early-career editor (0-2 yrs)",
+  "income": 41000,
+  "behaviour": "Skeptical switcher",
+  "behaviour_how": "Burned by HoneyBook/Dubsado/Bonsai; needs proof before migrating workflows.",
+  "objection": "I've tried HoneyBook/Dubsado and they were more work than they saved",
+  "habit": "You send wetransfer/Drive links for deliverables and chase feedback in DMs"
+ },
+ {
+  "id": "P020",
+  "name": "Emma",
+  "age": 31,
+  "segment": "Established solo editor (3-7 yrs)",
+  "income": 90000,
+  "behaviour": "Tool minimalist",
+  "behaviour_how": "Uses Notion + Gmail + Calendly + spreadsheets; hates paying for redundant tools.",
+  "objection": "What happens when the payment integration fails or AI times out?",
+  "habit": "You do your own taxes or use a CPA; accounting software is a separate headache"
+ }
+]

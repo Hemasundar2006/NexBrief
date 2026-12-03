@@ -15,7 +15,7 @@ const router=Router();
 const wrap=asyncHandler;
 const roleServices={
  'web-developer':['Website development','Website redesign','Landing page','Portfolio website','Website refresh','E-commerce website'],
- 'video-editor':['Video editing','Short-form video','YouTube editing','Podcast editing','Reels and social clips','Motion graphics'],
+ 'video-editor':['Video editing','Short-form video','YouTube editing','Podcast editing','Reels and social clips','Wedding reception highlights','Motion graphics'],
 };
 const allowedServices = role => role==='video-editor'?null:roleServices[role] || null;
 const customAnswer=z.union([z.string().max(2000),z.boolean(),z.array(z.string().max(80)).max(20)]);
@@ -26,7 +26,7 @@ router.get('/public/forms/:token',rateLimit(60),wrap(async(req,res)=>{
  if(!form)return res.status(404).json({error:{message:'This inquiry form is unavailable.'}});
  const workspace=await WorkspaceModel.findById(form.workspaceId).select('name currency profession');
  const permitted=allowedServices(workspace?.profession);
- const packages=workspace?.profession==='video-editor'&&form.showPackages!==false?await ServiceTemplate.find({workspaceId:form.workspaceId,profession:'video-editor',active:true,publicVisible:true}).select('name description amount currency depositPercent timeline revisions deliverables includedFeatures featured billingType billingInterval imageUrl terms').sort({featured:-1,createdAt:-1}).lean():[];
+ const packages=workspace?.profession==='video-editor'&&form.showPackages!==false?await ServiceTemplate.find({workspaceId:form.workspaceId,profession:'video-editor',active:true,publicVisible:true}).select('name description amount currency depositPercent timeline availability revisions deliverables includedFeatures featured billingType billingInterval imageUrl terms').sort({featured:-1,createdAt:-1}).lean():[];
  res.json({data:{name:workspace?.name,currency:workspace?.currency||'USD',title:form.title,description:form.description,services:permitted ? form.services.filter(service=>permitted.includes(service)) : form.services,customFields:form.customFields||[],showPackages:form.showPackages===true,packages}});
 }));
 router.post('/public/forms/:token',rateLimit(5),wrap(async(req,res)=>{
@@ -93,7 +93,13 @@ router.use('/journey',requireAuth,requirePermission('leads:write'));
 const videoFormInput=z.object({title:z.string().trim().min(2).max(120),description:z.string().max(1000),services:z.array(z.string().trim().min(2).max(160)).min(1).max(20),customFields:z.array(customField).max(20),enabled:z.boolean(),notify:z.boolean(),showPackages:z.boolean().default(false)}).superRefine((v,c)=>{if(new Set(v.customFields.map(f=>f.id)).size!==v.customFields.length)c.addIssue({code:'custom',message:'Each question must have its own identifier.'});});
 for(const action of ['draft','publish'])router.put('/journey/form/'+action,wrap(async(req,res)=>{
  const workspace=await WorkspaceModel.findById(req.user.workspaceId).select('profession');if(workspace?.profession!=='video-editor')return res.sendStatus(403);
- const value=videoFormInput.parse(req.body);const update=action==='draft'?{$set:{draft:value}}:{$set:value,$unset:{draft:1},$inc:{formVersion:1}};
+ const value=videoFormInput.parse(req.body);
+ if(action==='publish'){
+  const packageReady=await ServiceTemplate.exists({workspaceId:req.user.workspaceId,profession:'video-editor',active:true,publicVisible:true});
+  if(!packageReady)return res.status(409).json({error:{message:'Publish a video package before publishing your enquiry form.'}});
+  value.showPackages=true;
+ }
+ const update=action==='draft'?{$set:{draft:value}}:{$set:value,$unset:{draft:1},$inc:{formVersion:1}};
  const data=await Form.findOneAndUpdate({workspaceId:req.user.workspaceId},update,{new:true});if(!data)return res.sendStatus(404);res.json({data});
 }));
 router.get('/journey/sequences',wrap(async(req,res)=>res.json({data:await Sequence.find({workspaceId:req.user.workspaceId}).lean()})));

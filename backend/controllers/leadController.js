@@ -7,7 +7,14 @@ const servicePattern={
   "web-developer":/(website|web|landing page|portfolio|e-commerce|shopify|wordpress)/i,
 };
 function serviceAllowed(service,role){return !servicePattern[role]||servicePattern[role].test(String(service||""));}
-function scopeFilter(req){const pattern=servicePattern[req.user.serviceRole];return pattern?{service:{$regex:pattern}}:{};}
+function scopeFilter(req) {
+  const role = req.user.serviceRole;
+  const pattern = servicePattern[role];
+  if (role === "video-editor") {
+    return { $or: [{ service: { $regex: pattern } }, { source: "Public inquiry form" }] };
+  }
+  return pattern ? { service: { $regex: pattern } } : {};
+}
 export const leadSchema = z.object({
   name: z.string().trim().min(2).max(120),
   company: z.string().trim().min(2).max(160),
@@ -31,12 +38,12 @@ export async function list(req, res) {
     filter = { workspaceId: req.user.workspaceId, archivedAt: null, ...scopeFilter(req) };
   if (req.query.stage) filter.stage = req.query.stage;
   if (search)
-    filter.$or = ["name", "company", "service", "email"].map((key) => ({
+    filter.$and = [{ $or: ["name", "company", "service", "email"].map((key) => ({
       [key]: {
         $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         $options: "i",
       },
-    }));
+    })) }];
   const page = Math.max(1, Number(req.query.page) || 1),
     limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
   const [data, total] = await Promise.all([

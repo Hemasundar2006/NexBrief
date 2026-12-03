@@ -1,0 +1,7 @@
+# NexBrief
+
+- What it is: A specialized CRM platform for freelancers and service businesses (especially video editors and web developers) that manages the full client lifecycle from public inquiry forms through proposals, payments, and project delivery.
+- Who it is for: Freelance video editors, web developers, and creative service providers who need to manage client pipelines, send proposals, track deposits, and deliver projects professionally.
+- What it sells, at what price: A SaaS subscription with Free, Pro, and Plus tiers. Core features include inquiry forms, lead management, pipeline, proposals, AI drafts, projects, invoicing, and client portal. Pricing not yet public but indicated by plan tiers (Free/Pro/Plus).
+- Where and how: Online SaaS deployed on Vercel (frontend) and Render (backend). Customers sign up at nexbrief.com, create workspaces, share public inquiry forms, and manage clients through the workspace dashboard.
+- Budget and constraints: MVP stage, actively developing. Built with React/Vite frontend, Node.js/Express/MongoDB backend. Uses OpenAI for AI drafts, Cashfree for payments (India), Cloudinary for file uploads. Multi-tenant workspace architecture with role-based access.

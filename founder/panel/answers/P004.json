@@ -1,0 +1,13 @@
+{
+  "id": "P004",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "convenience",
+  "reason": "The AI proposals and automatic deposits directly solve my ghosting and lost deposit problems. Six months free with done-for-you setup means I can test it without risk.",
+  "objection": "$59/mo for studio plan feels steep on top of my editing software subscriptions",
+  "would_change_my_mind": "If the AI proposals actually save me 2+ hours per project and the deposit collection works reliably",
+  "price_too_cheap": 15,
+  "price_cheap": 29,
+  "price_expensive": 59,
+  "price_too_expensive": 89
+}

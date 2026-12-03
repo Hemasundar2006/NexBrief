@@ -1,0 +1,13 @@
+{
+  "id": "P003",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "trust",
+  "reason": "The 6-month free offer removes risk to try it, and if the AI proposals actually save me time on admin, $29/month is trivial for my revenue. But I need to see it not break when Stripe hiccups or the AI times out mid-proposal.",
+  "objection": "What happens when the payment integration fails or AI times out? My clients pay via bank transfer or Wise, not Stripe, and I can't have proposals half-written when the model chokes.",
+  "would_change_my_mind": "A live demo showing the full flow — form → proposal → deposit → delivery — with a simulated Stripe failure and AI timeout, and how it recovers.",
+  "price_too_cheap": 10,
+  "price_cheap": 19,
+  "price_expensive": 49,
+  "price_too_expensive": 79
+}

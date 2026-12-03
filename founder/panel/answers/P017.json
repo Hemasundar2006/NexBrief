@@ -1,0 +1,13 @@
+{
+  "id": "P017",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "$29/month is too steep on my $29k salary when I already pay for editing software and make Notion/Gmail/Calendly work for free",
+  "objection": "The monthly cost adds up fast on a freelancer's irregular income, and I'm not convinced it saves enough time to justify a new subscription",
+  "would_change_my_mind": "If the 6-month free offer were guaranteed, or if the price dropped to $10-15/month after the trial",
+  "price_too_cheap": 5,
+  "price_cheap": 10,
+  "price_expensive": 20,
+  "price_too_expensive": 29
+}

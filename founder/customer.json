@@ -1,0 +1,37 @@
+{
+  "business": "NexBrief — CRM for freelance video editors",
+  "target": "Freelance video editors, 24 to 45, who manage 3+ client projects per month and struggle with admin overload",
+  "age": [24, 45],
+  "segments": [
+    {"name": "Early-career editor (0-2 yrs)", "share": 0.35, "income": [25000, 55000]},
+    {"name": "Established solo editor (3-7 yrs)", "share": 0.45, "income": [55000, 120000]},
+    {"name": "High-volume / studio owner (8+ yrs)", "share": 0.20, "income": [120000, 250000]}
+  ],
+  "behaviours": [
+    {"name": "Tool minimalist", "share": 0.25, "how": "Uses Notion + Gmail + Calendly + spreadsheets; hates paying for redundant tools."},
+    {"name": "Automation seeker", "share": 0.20, "how": "Actively looks for tools that reduce manual work; tries Zapier, Make, AI workflows."},
+    {"name": "Brand-conscious pro", "share": 0.20, "how": "Values client-facing polish; pays for white-label portals, custom domains, branded proposals."},
+    {"name": "Revenue-focused", "share": 0.15, "how": "Buys only what directly increases close rate or average project value; ROI-obsessed."},
+    {"name": "Skeptical switcher", "share": 0.10, "how": "Burned by HoneyBook/Dubsado/Bonsai; needs proof before migrating workflows."},
+    {"name": "Peer-recommended", "share": 0.10, "how": "Buys what trusted editors in their community use; follows YouTube/Discord recommendations."}
+  ],
+  "objections": [
+    "$29-49/mo is too much for a CRM when I already pay for editing software",
+    "My clients won't use a portal — they just reply to email or iMessage",
+    "I've tried HoneyBook/Dubsado and they were more work than they saved",
+    "AI proposals sound generic — clients will know I didn't write them",
+    "Setting up packages and forms takes time I don't have between edits",
+    "What happens when the payment integration fails or AI times out?",
+    "I need Frame.io for review — another tool is just more tabs",
+    "If I stop paying, do I lose access to my client data and proposals?"
+  ],
+  "habits": [
+    "You edit in Premiere/DaVinci/Final Cut 6+ hours a day",
+    "You communicate with clients via iMessage, WhatsApp, or email — not a portal",
+    "You send wetransfer/Drive links for deliverables and chase feedback in DMs",
+    "You've lost a deposit or had a client ghost after the first revision round",
+    "You follow 3+ video editor YouTubers and are in 2+ editor Discords/Slacks",
+    "You do your own taxes or use a CPA; accounting software is a separate headache",
+    "You've built a Notion dashboard for projects but it's getting messy"
+  ]
+}

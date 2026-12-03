@@ -1,0 +1,13 @@
+{
+  "id": "P013",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "The 6 months free gets me in the door, but my first question — what happens to my client data and proposals if I stop paying — isn't answered anywhere. I've been burned by platforms that hold hostage the work I built on them. Without a clear export/portability promise upfront, I'm not moving my studio's workflow over.",
+  "objection": "If I stop paying, do I lose access to my client data and proposals? The landing page doesn't say, and that silence is louder than any feature list.",
+  "would_change_my_mind": "A prominent 'your data, always yours' guarantee with one-click CSV/JSON export of all clients, proposals, and project history — demonstrated in the trial, not just promised.",
+  "price_too_cheap": 9,
+  "price_cheap": 19,
+  "price_expensive": 49,
+  "price_too_expensive": 79
+}

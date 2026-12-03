@@ -1,0 +1,13 @@
+{
+  "id": "P020",
+  "buys": true,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "The 6-months-free + done-for-you setup offer removes the risk to try, and $29/month is trivial at my income — but I'd only stay past the free period if it actually replaces Notion + Gmail + Calendly + sheets instead of becoming another tab I keep open.",
+  "objection": "What happens when the payment integration fails or the AI times out mid-proposal? I've had Stripe webhooks silently fail and GPT APIs hang — if this adds a failure point to getting paid, it's not worth it.",
+  "would_change_my_mind": "A public status page with 99.9%+ uptime history and a fallback mode (e.g., proposals export to PDF if AI is down, deposits redirect to my Stripe link if your payment flow breaks).",
+  "price_too_cheap": 9,
+  "price_cheap": 19,
+  "price_expensive": 39,
+  "price_too_expensive": 59
+}

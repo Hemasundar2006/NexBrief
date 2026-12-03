@@ -1,0 +1,13 @@
+{
+  "id": "P014",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My clients communicate via iMessage, WhatsApp, and email — they won't switch to filling out forms or using a review portal no matter how polished it is.",
+  "objection": "My clients won't use a portal — they just reply to email or iMessage",
+  "would_change_my_mind": "If it worked entirely inside iMessage/WhatsApp/email without requiring clients to click links or use a separate interface",
+  "price_too_cheap": 9,
+  "price_cheap": 19,
+  "price_expensive": 49,
+  "price_too_expensive": 79
+}

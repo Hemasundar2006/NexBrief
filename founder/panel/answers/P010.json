@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "The 6-month free offer with done-for-you setup removes the risk, and I'm drowning in admin across 3+ client projects. Branded forms and AI proposals directly solve my client-facing polish needs.",
+  "objection": "$29/month after the free period is steep on top of my editing software subscriptions",
+  "would_change_my_mind": "If the AI proposals consistently sound like me and save real time on each project, I'd pay $29/mo",
+  "price_too_cheap": 8,
+  "price_cheap": 12,
+  "price_expensive": 20,
+  "price_too_expensive": 28
+}
