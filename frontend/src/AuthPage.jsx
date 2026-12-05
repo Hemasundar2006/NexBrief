@@ -72,6 +72,7 @@ export default function AuthPage({ mode = 'signup' }) {
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="auth-submit" type="submit" disabled={busy}><span>{busy ? 'Please wait…' : signup ? 'Start free' : 'Sign in'}</span><ArrowRight size={17}/></button>
         <p className="auth-switch">{signup ? 'Already have an account?' : 'New to NexBrief?'} <a href={signup ? '/sign-in' : '/start-free'}>{signup ? 'Sign in' : 'Start free'}</a></p>
+        {!signup && <p className="auth-switch"><a href="/forgot-password">Forgot your password?</a></p>}
       </form>
     </section>
     <footer className="auth-footer"><span><CircleHelp size={14}/> Manage each client from first contact to payment.</span><span>© 2026 NexBrief</span></footer>

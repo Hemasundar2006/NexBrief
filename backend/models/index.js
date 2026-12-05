@@ -206,6 +206,13 @@ const RefreshSessionSchema = new Schema(
   options,
 );
 RefreshSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+const PasswordResetTokenSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, ref: "User", index: true },
+  tokenHash: { type: String, required: true, unique: true, index: true },
+  expiresAt: { type: Date, required: true, index: true },
+  usedAt: Date,
+}, options);
+PasswordResetTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 const RoleSchema = new Schema(
   {
     workspaceId: { type: Schema.Types.ObjectId, required: true, index: true },
@@ -469,6 +476,7 @@ const AuditModel =
 const RefreshSessionModel =
   mongoose.models.RefreshSession ||
   mongoose.model("RefreshSession", RefreshSessionSchema);
+const PasswordResetTokenModel = mongoose.models.PasswordResetToken || mongoose.model("PasswordResetToken", PasswordResetTokenSchema);
 const RoleModel = mongoose.models.Role || mongoose.model("Role", RoleSchema);
 const DiscoveryJobModel =
   mongoose.models.DiscoveryJob ||
@@ -554,6 +562,7 @@ export {
   UserModel,
   WorkspaceModel,
   RefreshSessionModel,
+  PasswordResetTokenModel,
   RoleModel,
   DiscoveryJobModel,
   DiscoveredBusinessModel,

@@ -37,6 +37,8 @@ if (rawPath.startsWith('/proposal/')) {
       ),
     })),
   );
+} else if (rawPath === "/forgot-password" || rawPath === "/reset-password") {
+  Page = lazy(() => import("./PasswordResetPage.jsx").then(({ default: PasswordResetPage }) => ({ default: () => <PasswordResetPage request={rawPath === "/forgot-password"} /> })));
 } else {
   Page = lazy(() => import("./App.jsx"));
 }

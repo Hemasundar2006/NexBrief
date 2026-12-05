@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { effectiveWorkspacePlan } from "../config/plans.js";
 import {
@@ -8,6 +9,7 @@ import {
   UserModel,
   WorkspaceModel,
   WaitlistModel,
+  PasswordResetTokenModel,
 } from "../models/index.js";
 import {
   clearRefreshCookie,
@@ -22,7 +24,7 @@ import {
 import { audit } from "../services/auditService.js";
 import { seedWorkspaceRoles } from "../services/roleService.js";
 import { getPlatformSettings } from "../services/platformSettingsService.js";
-import { sendWelcomeEmail } from "../services/smtpService.js";
+import { sendWelcomeEmail, sendPasswordResetEmail } from "../services/smtpService.js";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -183,6 +185,35 @@ export async function login(req, res) {
       expiresIn: Number(process.env.JWT_ACCESS_TTL_SECONDS || 900),
     },
   });
+}
+
+export async function requestPasswordReset(req, res) {
+  const parsed = z.object({ email: z.string().email() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Enter a valid email address." } });
+  const generic = { data: { accepted: true, message: "If an account exists, a password reset link has been sent." } };
+  const user = await UserModel.findOne({ email: parsed.data.email.toLowerCase(), deletedAt: null, status: "active" });
+  if (!user) return res.json(generic);
+  await PasswordResetTokenModel.deleteMany({ userId: user._id, usedAt: null });
+  const raw = randomBytes(32).toString("hex");
+  await PasswordResetTokenModel.create({ userId: user._id, tokenHash: createHash("sha256").update(raw).digest("hex"), expiresAt: new Date(Date.now() + 30 * 60 * 1000) });
+  const resetUrl = `${process.env.FRONTEND_URL || ""}/reset-password?token=${raw}`;
+  sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl }).catch(error => console.error("[password-reset-email] delivery failed", { code: error?.code || "EMAIL_ERROR" }));
+  return res.json(generic);
+}
+
+export async function resetPassword(req, res) {
+  const parsed = z.object({ token: z.string().length(64), newPassword: z.string().min(12).max(128).regex(/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, "Use letters, numbers, and a symbol.") }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Use a password of at least 12 characters with letters, numbers, and a symbol." } });
+  const token = await PasswordResetTokenModel.findOne({ tokenHash: createHash("sha256").update(parsed.data.token).digest("hex"), usedAt: null, expiresAt: { $gt: new Date() } });
+  if (!token) return res.status(400).json({ error: { code: "RESET_TOKEN_INVALID", message: "This reset link is invalid or expired. Request a new one." } });
+  const user = await UserModel.findOne({ _id: token.userId, deletedAt: null, status: "active" });
+  if (!user) return res.status(400).json({ error: { code: "RESET_TOKEN_INVALID", message: "This reset link is no longer valid." } });
+  user.passwordHash = await hashPassword(parsed.data.newPassword);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+  token.usedAt = new Date(); await token.save();
+  await RefreshSessionModel.updateMany({ userId: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  res.json({ data: { reset: true } });
 }
 
 export async function refresh(req, res) {
