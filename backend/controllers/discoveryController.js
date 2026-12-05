@@ -8,6 +8,7 @@ import {
 } from "../models/index.js";
 import { auditWebsite } from "../services/websiteAuditService.js";
 import { discoverBusinesses } from "../services/discoveryService.js";
+import { findPublicContact, isBusinessWebsite } from "../services/publicContactService.js";
 import {
   confirmQuota,
   getUsage,
@@ -41,18 +42,16 @@ async function runDiscovery(job, reservationId) {
   );
   try {
     const businesses = await discoverBusinesses(job.query);
-    if (businesses.length)
-      await DiscoveredBusinessModel.insertMany(
-        businesses.map((business) => ({
-          ...business,
-          workspaceId: job.workspaceId,
-          jobId: job._id,
-          provider:
-            process.env.BUSINESS_DISCOVERY_PROVIDER_NAME ||
-            "configured-provider",
-        })),
-        { ordered: false },
-      );
+    if (businesses.length) {
+      const provider = process.env.BUSINESS_DISCOVERY_PROVIDER_NAME || "configured-provider";
+      await DiscoveredBusinessModel.bulkWrite(businesses.map((business) => ({
+        updateOne: {
+          filter: { workspaceId: job.workspaceId, provider, providerId: business.providerId },
+          update: { $set: { ...business, jobId: job._id } },
+          upsert: true,
+        },
+      })));
+    }
     await DiscoveryJobModel.updateOne(
       { _id: job._id },
       {
@@ -136,6 +135,19 @@ export async function listBusinesses(req, res) {
     data: items,
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   });
+}
+export async function refreshBusinessContact(req, res) {
+  if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ error: { code: "INVALID_BUSINESS_ID" } });
+  const business = await DiscoveredBusinessModel.findOne({
+    _id: req.params.id,
+    workspaceId: req.user.workspaceId,
+  }).lean();
+  if (!business) return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
+  if (!isBusinessWebsite(business.websiteUrl)) return res.status(400).json({ error: { code: "BUSINESS_WEBSITE_REQUIRED", message: "This result is not a standalone public business website." } });
+  const found = await findPublicContact(business.websiteUrl);
+  const publicContact = { ...business.publicContact, ...found };
+  await DiscoveredBusinessModel.updateOne({ _id: business._id, workspaceId: req.user.workspaceId }, { $set: { publicContact } });
+  res.json({ data: { publicContact } });
 }
 async function runAudit(auditRecord, reservationId) {
   await WebsiteAuditModel.updateOne(

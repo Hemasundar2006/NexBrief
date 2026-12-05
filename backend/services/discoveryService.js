@@ -1,3 +1,5 @@
+import { findPublicContact, isBusinessWebsite } from "./publicContactService.js";
+
 const agentReachCommand = process.env.AGENT_REACH_COMMAND;
 
 async function discoverWithAgentReach(query) {
@@ -5,7 +7,7 @@ async function discoverWithAgentReach(query) {
   return new Promise((resolve, reject) => {
     const [command, ...args] = agentReachCommand.trim().split(/\s+/);
     const searchText = [query.category, query.keywords, query.city, query.state, query.country].filter(Boolean).join(" ");
-    const child = spawn(command, [...args, searchText], { shell: false, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, [...args, searchText, "--limit", String(Math.min(query.limit, 50))], { shell: false, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errorOutput = "";
     child.stdout.on("data", (chunk) => { output += chunk; });
@@ -15,14 +17,18 @@ async function discoverWithAgentReach(query) {
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) return reject(Object.assign(new Error(errorOutput.trim() || "Agent-Reach returned an error."), { code: "DISCOVERY_PROVIDER_ERROR" }));
-      try { const body = JSON.parse(output); resolve(Array.isArray(body) ? body : body.businesses || body.items || []); }
+      try {
+        const body = JSON.parse(output);
+        if (body.ok === false) return reject(Object.assign(new Error(body.error?.message || "Business search failed."), { code: body.error?.code || "DISCOVERY_PROVIDER_ERROR" }));
+        resolve(Array.isArray(body) ? body : body.businesses || body.items || []);
+      }
       catch { reject(Object.assign(new Error("Agent-Reach returned invalid JSON."), { code: "DISCOVERY_PROVIDER_INVALID_RESPONSE" })); }
     });
   });
 }
 
 function normalizeBusinesses(source, limit) {
-  return (Array.isArray(source) ? source : [])
+  const businesses = (Array.isArray(source) ? source : [])
     .slice(0, limit)
     .map((business) => ({
       providerId: String(business.providerId || business.id || business.url || business.link || ""),
@@ -32,11 +38,22 @@ function normalizeBusinesses(source, limit) {
       category: business.category ? String(business.category) : "Public web result",
       publicContact: business.publicContact || {},
     }))
-    .filter((business) => business.name && business.providerId);
+    .filter((business) => business.name && business.providerId && isBusinessWebsite(business.websiteUrl));
+  return [...new Map(businesses.map((business) => [business.providerId, business])).values()];
 }
 
 export async function discoverBusinesses(query) {
-  if (agentReachCommand) return normalizeBusinesses(await discoverWithAgentReach(query), query.limit);
+  if (agentReachCommand) {
+    const businesses = normalizeBusinesses(await discoverWithAgentReach(query), query.limit);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(8, businesses.length) }, async () => {
+      while (next < businesses.length) {
+        const business = businesses[next++];
+        business.publicContact = { ...business.publicContact, ...await findPublicContact(business.websiteUrl) };
+      }
+    }));
+    return businesses;
+  }
   const error = new Error("Agent-Reach is not configured. Set AGENT_REACH_COMMAND on the backend.");
   error.code = "AGENT_REACH_NOT_CONFIGURED";
   throw error;

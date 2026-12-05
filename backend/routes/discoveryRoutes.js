@@ -4,6 +4,7 @@ import {
   getAudit,
   getDiscoveryJob,
   listBusinesses,
+  refreshBusinessContact,
   saveBusiness,
   startAudit,
   startDiscovery,
@@ -11,6 +12,7 @@ import {
 } from "../controllers/discoveryController.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errors.js";
+import { rateLimit } from "../middleware/security.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -29,6 +31,12 @@ router.get(
   "/businesses",
   requirePermission("leads:read"),
   asyncHandler(listBusinesses),
+);
+router.post(
+  "/businesses/:id/contacts",
+  requirePermission("leads:read"),
+  rateLimit(3, 60000),
+  asyncHandler(refreshBusinessContact),
 );
 router.post(
   "/businesses/:id/audit",
