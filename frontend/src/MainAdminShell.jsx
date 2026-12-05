@@ -9,6 +9,7 @@ import {api,authToken} from './api';
 import './mainAdminShell.css';
 import './admin-polish.css';
 import './admin-ledger.css';
+import './adminResponsive.css';
 
 function Maintenance({preview}){
   const [settings,setSettings]=useState({
