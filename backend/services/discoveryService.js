@@ -11,14 +11,13 @@ async function discoverWithAgentReach(query) {
     child.stdout.on("data", (chunk) => { output += chunk; });
     child.stderr.on("data", (chunk) => { errorOutput += chunk; });
     const timer = setTimeout(() => { child.kill("SIGTERM"); reject(Object.assign(new Error("Agent-Reach timed out."), { code: "DISCOVERY_PROVIDER_TIMEOUT" })); }, 30000);
-    child.on("error", (error) => { clearTimeout(timer); reject(Object.assign(new Error("Agent-Reach could not be started."), { code: "DISCOVERY_PROVIDER_ERROR", cause: error })); });
+    child.on("error", (error) => { clearTimeout(timer); reject(Object.assign(new Error(error.code === "ENOENT" ? "Agent-Reach is not installed on this server or is not on PATH." : "Agent-Reach could not be started."), { code: "AGENT_REACH_START_FAILED", cause: error })); });
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) return reject(Object.assign(new Error(errorOutput.trim() || "Agent-Reach returned an error."), { code: "DISCOVERY_PROVIDER_ERROR" }));
       try { const body = JSON.parse(output); resolve(Array.isArray(body) ? body : body.businesses || body.items || []); }
       catch { reject(Object.assign(new Error("Agent-Reach returned invalid JSON."), { code: "DISCOVERY_PROVIDER_INVALID_RESPONSE" })); }
     });
-    child.stdin.end(JSON.stringify(query));
   });
 }
 
