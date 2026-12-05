@@ -7,6 +7,7 @@ import { audit } from "../services/auditService.js";
 import { listAdminBilling } from "../controllers/paytmController.js";
 import {integrationStatus} from '../services/journeyService.js';
 import {sendManualProAccessEmail} from '../services/smtpService.js';
+import {getUsage} from '../services/quotaService.js';
 import {MailJob,CaptureForm,ServiceTemplate,FollowSequence} from '../models/journey.js';
 import {
   getPlatformSettings,
@@ -59,7 +60,9 @@ router.get("/overview", asyncHandler(async (_req, res) => {
     const workspace=workspaceById.get(String(member.workspaceId));
     return {id:String(member._id),name:member.name,email:member.email,status:member.status,role:member.accessRole||member.serviceRole||"custom-service",serviceRole:member.serviceRole||"custom-service",lastLoginAt:member.lastLoginAt,createdAt:member.createdAt,workspace:workspace?{id:String(workspace._id),name:workspace.name,profession:workspace.profession,plan:workspace.plan||"free",billingStatus:workspace.billingStatus||"trial"}:null};
   });
-  res.json({data,summary:{members:data.length,active:data.filter(item=>item.status==="active").length,webDevelopers:data.filter(item=>item.serviceRole==="web-developer").length,videoEditors:data.filter(item=>item.serviceRole==="video-editor").length}});
+  const usage = await Promise.all(data.map(async item => ({ memberId: item.id, ...(await getUsage(item.workspace?.id || item.workspaceId)) })));
+  const usageByMember = new Map(usage.map(item => [item.memberId, item]));
+  res.json({data:data.map(item => ({...item, usage: usageByMember.get(item.id) || null})),summary:{members:data.length,active:data.filter(item=>item.status==="active").length,webDevelopers:data.filter(item=>item.serviceRole==="web-developer").length,videoEditors:data.filter(item=>item.serviceRole==="video-editor").length}});
 }));
 router.get("/billing/transactions", asyncHandler(listAdminBilling));
 
