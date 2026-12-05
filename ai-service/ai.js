@@ -24,7 +24,8 @@ This scope can be refined together after a short discovery call.`;
   try {
     const result = await chatCompletion({ messages: [{ role: "system", content: "You write concise, specific sales drafts for independent creative freelancers. Never invent facts. Return only the draft." }, { role: "user", content: `Create a ${kind} draft for ${lead.name} at ${lead.company}. Service: ${lead.service}. Estimated value: $${lead.value}. Notes: ${lead.notes || "None"}.` }], temperature: 0.7 });
     return { draft: result.data.choices?.[0]?.message?.content || fallback, provider: result.provider };
-  } catch {
+  } catch (error) {
+    console.error('[ai-draft] provider request failed', { provider: error?.provider || aiConfig().provider, status: error?.status || 'unknown', detail: error?.detail || error?.message || 'unknown' });
     return { draft: fallback, provider: "mock", note: "Live AI was unavailable; returned a safe local draft." };
   }
 }

@@ -13,10 +13,17 @@ export async function chatCompletion(body) {
   if (!config.key) return null;
   const response = await fetch(`${config.baseUrl}/chat/completions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.key}` },
-    body: JSON.stringify({ ...body, model: config.model }),
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${config.key}` },
+    body: JSON.stringify({ ...body, model: config.model, stream: false, max_tokens: body.max_tokens || 700 }),
     signal: AbortSignal.timeout(20000),
   });
-  if (!response.ok) throw new Error(`AI request failed: ${response.status}`);
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    const error = new Error(`AI request failed: ${response.status}`);
+    error.status = response.status;
+    error.provider = config.provider;
+    error.detail = detail.slice(0, 300);
+    throw error;
+  }
   return { data: await response.json(), provider: config.provider };
 }
