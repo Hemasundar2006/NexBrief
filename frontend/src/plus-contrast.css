@@ -1,0 +1,8 @@
+.ws-plan-card.is-featured{background:linear-gradient(145deg,#34205f 0%,#542f91 58%,#704fc2 100%);color:#fff;border-color:#6f50bd}
+.ws-plan-card.is-featured h3,.ws-plan-card.is-featured strong,.ws-plan-card.is-featured p,.ws-plan-card.is-featured li,.ws-plan-card.is-featured li span,.ws-plan-card.is-featured .ws-plan-card-price small{color:#fff}
+.ws-plan-card.is-featured p,.ws-plan-card.is-featured .ws-plan-card-note{color:#eee8ff}
+.ws-plan-card.is-featured li svg{color:#e3c9ff}
+.ws-plan-card.is-featured .ws-plan-badge{background:#fff;color:#34205f;border-color:#fff}
+.ws-plan-card.is-featured:before{background:#e3c9ff;color:#34205f}
+.ws-plan-card.is-featured .ws-button{background:#fff!important;color:#34205f!important;border-color:#fff!important}
+.ws-plan-card.is-featured .ws-button:hover{background:#f0e8ff!important;border-color:#f0e8ff!important}

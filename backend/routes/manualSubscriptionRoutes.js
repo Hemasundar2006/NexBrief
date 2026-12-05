@@ -5,6 +5,7 @@ import { ManualSubscriptionRequestModel, UserModel, WorkspaceModel } from "../mo
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errors.js";
 import { getPlan, publicPlans } from "../config/plans.js";
+import { sendManualPlanApprovedEmail } from "../services/smtpService.js";
 
 const router = Router();
 const billing = z.object({ line1: z.string().trim().min(2).max(200), city: z.string().trim().min(2).max(80), state: z.string().trim().min(2).max(80), postalCode: z.string().trim().min(3).max(20), country: z.string().trim().min(2).max(80).default("India") });
@@ -57,6 +58,7 @@ router.patch("/admin/manual-subscriptions/:id", requireAuth, asyncHandler(async 
   if (row.status === "approved") {
     const expiresAt = new Date(now); expiresAt.setMonth(expiresAt.getMonth() + (row.billingCycle === "YEARLY" ? 12 : 1));
     await WorkspaceModel.findByIdAndUpdate(row.workspaceId, { $set: { plan: row.planId, billingStatus: "active", subscriptionId: `manual_${row._id}`, subscriptionStatus: "MANUAL_APPROVED", billingCycle: row.billingCycle, subscriptionAmount: row.amount, subscriptionCurrency: row.currency, activatedAt: now, expiresAt, paidThrough: expiresAt, autoRenew: false } });
+    try { await sendManualPlanApprovedEmail({ to: row.email, name: row.customerName, plan: row.planId.toUpperCase(), billingCycle: row.billingCycle, amount: row.amount, expiresAt }); } catch (error) { console.error("[manual-plan-email] delivery failed", { code: error?.code || "EMAIL_ERROR" }); }
   }
   res.json({ data: row });
 }));
