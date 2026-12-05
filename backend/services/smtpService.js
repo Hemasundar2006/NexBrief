@@ -1,4 +1,12 @@
 const configured = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+function senderAddress() {
+  const value = String(process.env.EMAIL_FROM || '').trim();
+  if (/^[^<>\s]+\s+[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(value)) {
+    const split = value.lastIndexOf(' ');
+    return `${value.slice(0, split)} <${value.slice(split + 1)}>`;
+  }
+  return value;
+}
 
 export function smtpReady() { return configured; }
 
@@ -7,7 +15,7 @@ async function sendEmail({ to, subject, text, html, key }) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text, html }),
+    body: JSON.stringify({ from: senderAddress(), to: [to], subject, text, html }),
     signal: AbortSignal.timeout(20000),
   });
   const body = await response.json().catch(() => ({}));
