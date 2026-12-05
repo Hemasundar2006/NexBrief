@@ -7,6 +7,7 @@ import { UserModel, WorkspaceModel, SubscriptionModel, SubscriptionTransactionMo
 import { getPlan, publicPlans } from "../config/plans.js";
 import { cashfreeConfigured, createCashfreeSubscription, fetchCashfreeSubscription, fetchCashfreeSubscriptionPayment, manageCashfreeSubscription, verifyCashfreeWebhook } from "../services/cashfreeSubscriptionService.js";
 import { rateLimit } from "../middleware/security.js";
+import { sendSubscriptionActivatedEmail } from "../services/smtpService.js";
 
 const router = Router();
 const bodySchema = z.object({ planId: z.enum(["pro", "plus"]), billingCycle: z.enum(["MONTHLY", "YEARLY"]).default("MONTHLY"), phone: z.string().trim().regex(/^\+?[0-9]{8,15}$/).optional() });
@@ -27,6 +28,7 @@ async function syncSubscription(record, data, { allowPlanActivation = true } = {
   ]);
   const expired = Boolean(record.paidThrough && record.paidThrough <= new Date());
   const active = allowPlanActivation && successStatuses.has(status) && successStatuses.has(authorizationStatus) && Boolean(paid) && !record.cancelledAt && !expired;
+  const becameActive = active && !record.activatedAt;
   const failed = failedStatuses.has(status) || failedStatuses.has(authorizationStatus);
   const terminal = ["FAILED", "CANCELLED", "EXPIRED"].includes(status);
   record.subscriptionStatus = status;
@@ -47,6 +49,10 @@ async function syncSubscription(record, data, { allowPlanActivation = true } = {
   await record.save();
   if (active) {
     await WorkspaceModel.findByIdAndUpdate(record.workspaceId, { $set: { plan: record.planId, billingStatus: "active", subscriptionId: record.subscriptionId, subscriptionStatus: status, billingCycle: record.billingCycle, subscriptionAmount: record.recurringAmount, subscriptionCurrency: record.currency, authorizationStatus, mandateStatus: authorizationStatus, activatedAt: record.activatedAt, nextBillingDate: record.nextBillingDate, expiresAt: record.paidThrough, autoRenew: true } });
+    if (becameActive) {
+      const user = await UserModel.findById(record.userId).select('email name').lean();
+      if (user?.email) sendSubscriptionActivatedEmail({ to: user.email, name: user.name, plan: record.planId, billingCycle: record.billingCycle, amount: record.recurringAmount, currency: record.currency, nextBillingDate: record.nextBillingDate }).catch(() => {});
+    }
   } else if (failed || expired) {
     const stillPaid = record.paidThrough && record.paidThrough > new Date();
     await WorkspaceModel.updateOne({ _id: record.workspaceId, subscriptionId: record.subscriptionId }, { $set: { ...(stillPaid ? {} : { plan: "free" }), billingStatus: stillPaid ? "active" : "past_due", subscriptionStatus: status, authorizationStatus, mandateStatus: authorizationStatus, autoRenew: record.autoRenew } });
