@@ -3,6 +3,10 @@ set -eu
 
 cd "$(dirname "$0")/.."
 npm install --no-audit --no-fund
+# ai-service is a sibling of backend, so Node resolves its imports from the
+# repository root. Backend services also use root dependencies such as cloudinary.
+npm install --prefix .. --no-audit --no-fund
+node --input-type=module -e "import('../ai-service/qualification.js')"
 
 mkdir -p .agent-bin
 export UV_UNMANAGED_INSTALL="$PWD/.agent-bin"
