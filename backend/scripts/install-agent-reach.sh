@@ -2,7 +2,7 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-npm ci
+npm install --no-audit --no-fund
 
 mkdir -p .agent-bin
 export UV_UNMANAGED_INSTALL="$PWD/.agent-bin"
