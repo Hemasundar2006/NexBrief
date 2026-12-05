@@ -147,13 +147,18 @@ export async function createProposal(req, res) {
     }))
   )
     return res.status(404).json({ error: { code: "LEAD_NOT_FOUND" } });
+  const quota = await reserveQuota(req, "proposals", 1);
+  if (!quota) return res.status(402).json({ error: { code: "USAGE_LIMIT_REACHED", message: "Your proposal limit has been reached." } });
+  try {
   const data = await ProposalModel.create({
     ...p.data,
     workspaceId: req.user.workspaceId,
   });
   await recordActivity(req, "proposal.created", `${data.title} proposal created`, data.leadId);
   await audit(req, "proposal.create", "proposal", String(data._id));
+  await confirmQuota(quota.reservation._id);
   res.status(201).json({ data });
+  } catch (error) { await releaseQuota(quota.reservation._id); throw error; }
 }
 export async function updateProposal(req, res) {
   if(await ProposalShare.exists({proposalId:req.params.id,workspaceId:req.user.workspaceId}))return res.status(409).json({error:{message:'Shared proposals are locked. Create a new proposal for revised terms.'}});

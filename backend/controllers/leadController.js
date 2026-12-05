@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LeadModel } from "../models/index.js";
 import { interestLevels, leadStages } from "../config/constants.js";
 import { audit, recordActivity } from "../services/auditService.js";
+import { confirmQuota, releaseQuota, reserveQuota } from "../services/quotaService.js";
 const servicePattern={
   "video-editor":/(video|editing|editor|youtube|podcast|reels|short-form|motion graphics)/i,
   "web-developer":/(website|web|landing page|portfolio|e-commerce|shopify|wordpress)/i,
@@ -92,6 +93,9 @@ export async function importMany(req, res) {
     });
   const invalid=p.data.leads.find(lead=>!serviceAllowed(lead.service,req.user.serviceRole));
   if(invalid)return res.status(403).json({error:{code:"SERVICE_SCOPE_MISMATCH",message:"Imported leads must match this account's assigned service."}});
+  const quota = await reserveQuota(req, "leads", p.data.leads.length);
+  if (!quota) return res.status(402).json({ error: { code: "USAGE_LIMIT_REACHED", message: "Your saved lead limit has been reached." } });
+  try {
   const data = await LeadModel.insertMany(
     p.data.leads.map((lead) => ({
       ...lead,
@@ -100,7 +104,9 @@ export async function importMany(req, res) {
   );
   await recordActivity(req, "lead.imported", `${data.length} leads imported`);
   await audit(req, "lead.import", "lead", null, { count: data.length });
+  await confirmQuota(quota.reservation._id);
   res.status(201).json({ data, meta: { imported: data.length } });
+  } catch (error) { await releaseQuota(quota.reservation._id); throw error; }
 }
 export async function update(req, res) {
   const p = leadSchema.partial().safeParse(req.body);

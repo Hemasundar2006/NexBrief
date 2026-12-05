@@ -262,6 +262,15 @@ body:has(.workspace){min-width:320px!important;overflow:hidden;background:#f8f8f
 .ws-settings-badge{display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #ebebea;border-radius:20px;color:#555;font-size:9px}
 .ws-settings-form{display:grid;gap:13px;max-width:570px;margin-top:20px}
 .ws-settings-form label,.ws-form>label,.ws-form-grid label{display:grid;gap:6px;color:#5e5e5a;font-size:10px;font-weight:550}
+.ws-settings-card{width:100%;box-sizing:border-box}
+.ws-settings-card .ws-section-header{display:flex;justify-content:space-between;gap:20px;padding-bottom:14px;border-bottom:1px solid #ededeb}
+.ws-settings-form{width:100%;max-width:760px;margin-top:20px}
+.ws-settings-form>.ws-button{justify-self:start;min-width:150px;justify-content:center;margin-top:4px}
+.ws-settings-card .ws-setting-row{min-height:58px;padding:14px 0;border-bottom:1px solid #efefed}
+.ws-settings-card .ws-setting-row:last-child{border-bottom:0}
+.ws-settings-card .ws-trust-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ws-settings-card .ws-trust-badges span{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid #e7e7e4;border-radius:999px;font-size:10px;color:#5b5b57;background:#fafaf8}
+.ws-security-card .ws-button{margin-top:16px}
 .ws-settings-form .ws-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .ws-setting-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 0;border-top:1px solid #eee}
 .ws-setting-row>span{display:grid;gap:5px}

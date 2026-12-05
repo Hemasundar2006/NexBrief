@@ -172,6 +172,13 @@ export async function login(req, res) {
       },
     });
   }
+  // NexBrief allows one active device session per account. A new login
+  // invalidates the previous access token and refresh cookie immediately.
+  await RefreshSessionModel.updateMany(
+    { userId: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date(), replacedBy: "new-login" } },
+  );
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   user.lastLoginAt = new Date();
   await user.save();
   const current = safeUser(user);
