@@ -106,9 +106,7 @@ export async function startDiscovery(req, res) {
       jobId: id(job._id),
       status: job.status,
       providerConfigured: Boolean(
-        process.env.AGENT_REACH_COMMAND ||
-        (process.env.BUSINESS_DISCOVERY_PROVIDER_URL &&
-          process.env.BUSINESS_DISCOVERY_PROVIDER_TOKEN)
+        process.env.AGENT_REACH_COMMAND
       ),
     },
   });
