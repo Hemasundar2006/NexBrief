@@ -1,3 +1,5 @@
+import { aiConfig, chatCompletion } from './client.js';
+
 async function generateDraft(lead, kind) {
   const fallback = kind === "outreach" ? `Hi ${lead.name.split(" ")[0]},
 
@@ -18,13 +20,10 @@ Investment: $${lead.value.toLocaleString()}
 Deposit: $${Math.round(lead.value * 0.3).toLocaleString()}
 
 This scope can be refined together after a short discovery call.`;
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return { draft: fallback, provider: "mock", note: "Add OPENAI_API_KEY to enable live AI drafts." };
+  if (!aiConfig().key) return { draft: fallback, provider: "mock", note: "Add NVIDIA_API_KEY to enable live AI drafts." };
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: "You write concise, specific sales drafts for independent creative freelancers. Never invent facts. Return only the draft." }, { role: "user", content: `Create a ${kind} draft for ${lead.name} at ${lead.company}. Service: ${lead.service}. Estimated value: $${lead.value}. Notes: ${lead.notes || "None"}.` }], temperature: 0.7 }) });
-    if (!response.ok) throw new Error(`AI request failed: ${response.status}`);
-    const data = await response.json();
-    return { draft: data.choices?.[0]?.message?.content || fallback, provider: "openai" };
+    const result = await chatCompletion({ messages: [{ role: "system", content: "You write concise, specific sales drafts for independent creative freelancers. Never invent facts. Return only the draft." }, { role: "user", content: `Create a ${kind} draft for ${lead.name} at ${lead.company}. Service: ${lead.service}. Estimated value: $${lead.value}. Notes: ${lead.notes || "None"}.` }], temperature: 0.7 });
+    return { draft: result.data.choices?.[0]?.message?.content || fallback, provider: result.provider };
   } catch {
     return { draft: fallback, provider: "mock", note: "Live AI was unavailable; returned a safe local draft." };
   }

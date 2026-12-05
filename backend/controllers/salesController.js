@@ -12,6 +12,7 @@ import { paymentStatuses, proposalStatuses } from "../config/constants.js";
 import { audit, recordActivity } from "../services/auditService.js";
 import { confirmQuota, releaseQuota, reserveQuota } from "../services/quotaService.js";
 import {ProposalShare} from '../models/journey.js';
+import { aiConfig } from '../../ai-service/client.js';
 export async function pipeline(req, res) {
   const workspaceId = new mongoose.Types.ObjectId(req.user.workspaceId);
   const [stages, totals, due] = await Promise.all([
@@ -82,8 +83,8 @@ export async function createDraft(req, res) {
     archivedAt: null,
   }).lean();
   if (!lead) return res.status(404).json({ error: { code: "LEAD_NOT_FOUND" } });
-  const latestAiConsent = process.env.OPENAI_API_KEY ? await ConsentModel.findOne({userId:req.user.id,purpose:'ai-processing'}).sort({recordedAt:-1,_id:-1}).lean() : null;
-  if (process.env.OPENAI_API_KEY && !latestAiConsent?.granted)
+  const latestAiConsent = aiConfig().key ? await ConsentModel.findOne({userId:req.user.id,purpose:'ai-processing'}).sort({recordedAt:-1,_id:-1}).lean() : null;
+  if (aiConfig().key && !latestAiConsent?.granted)
     return res.status(403).json({ error: { code: "AI_CONSENT_REQUIRED" } });
   const quota = await reserveQuota(req, "outreach", 1);
   if (!quota) return res.status(402).json({ error: { code: "USAGE_LIMIT_REACHED", message: "Your AI draft limit has been reached for this period." } });

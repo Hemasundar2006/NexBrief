@@ -3,7 +3,8 @@ import {MailJob,FollowSequence} from '../models/journey.js';
 import {LeadModel,UserModel} from '../models/index.js';
 import {databaseReady} from '../config/database.js';
 import {isMaintenanceActive} from './platformSettingsService.js';
-export function integrationStatus(){return {ai:Boolean(process.env.OPENAI_API_KEY),email:Boolean(process.env.RESEND_API_KEY&&process.env.EMAIL_FROM),paymentEncryption:Boolean(process.env.INTEGRATION_ENCRYPTION_KEY&&/^[a-f\d]{64}$/i.test(process.env.INTEGRATION_ENCRYPTION_KEY)),worker:process.env.EMAIL_WORKER_ENABLED==='true'};}
+import { aiConfig } from '../../ai-service/client.js';
+export function integrationStatus(){return {ai:Boolean(aiConfig().key),aiProvider:aiConfig().provider,email:Boolean(process.env.RESEND_API_KEY&&process.env.EMAIL_FROM),paymentEncryption:Boolean(process.env.INTEGRATION_ENCRYPTION_KEY&&/^[a-f\d]{64}$/i.test(process.env.INTEGRATION_ENCRYPTION_KEY)),worker:process.env.EMAIL_WORKER_ENABLED==='true'};}
 function key(){if(!integrationStatus().paymentEncryption)throw Object.assign(new Error('Payment credential encryption needs owner setup.'),{status:503});return Buffer.from(process.env.INTEGRATION_ENCRYPTION_KEY,'hex');}
 export function encryptSecret(value){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key(),iv);const data=Buffer.concat([c.update(value,'utf8'),c.final()]);return [iv,c.getAuthTag(),data].map(b=>b.toString('base64')).join('.');}
 export function decryptSecret(value){const [iv,tag,data]=value.split('.').map(v=>Buffer.from(v,'base64'));const d=createDecipheriv('aes-256-gcm',key(),iv);d.setAuthTag(tag);return Buffer.concat([d.update(data),d.final()]).toString();}

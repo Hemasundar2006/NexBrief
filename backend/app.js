@@ -150,7 +150,7 @@ app.get("/api/health", async (_req, res) => {
     database: databaseReady() ? "connected" : "setup-required",
     maintenance: settings.maintenanceMode,
     registrationsPaused: settings.pauseRegistrations,
-    ai: process.env.OPENAI_API_KEY ? "configured" : "mock",
+    ai: process.env.NVIDIA_API_KEY || process.env.OPENAI_API_KEY ? "configured" : "mock",
     payments: process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY ? "cashfree-configured" : "cashfree-setup-required",
   });
 });
