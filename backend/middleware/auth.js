@@ -95,7 +95,7 @@ function setRefreshCookie(res, token) {
   const maxAge = refreshTtlDays * 86400;
   res.setHeader(
     "Set-Cookie",
-    `nexbrief_refresh=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/api/auth; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    `nexbrief_refresh=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/api/auth; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? `; Secure${process.env.COOKIE_DOMAIN ? `; Domain=${process.env.COOKIE_DOMAIN}` : ""}` : ""}`,
   );
 }
 export async function createRefreshSession(user, req, res) {
@@ -137,7 +137,7 @@ export async function rotateRefreshSession(raw, req, res) {
 export function clearRefreshCookie(res) {
   res.setHeader(
     "Set-Cookie",
-    "nexbrief_refresh=; Max-Age=0; Path=/api/auth; HttpOnly; SameSite=Lax",
+    `nexbrief_refresh=; Max-Age=0; Path=/api/auth; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" && process.env.COOKIE_DOMAIN ? `; Domain=${process.env.COOKIE_DOMAIN}` : ""}`,
   );
 }
 export function getRefreshCookie(req) {
