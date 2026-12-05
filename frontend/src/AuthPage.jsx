@@ -64,6 +64,11 @@ export default function AuthPage({ mode = 'signup' }) {
         <label>Password<input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : 1} maxLength="128" placeholder={signup ? 'Use 12+ characters, a number, and a symbol' : 'Enter your password'} required/></label>
         {signup && <label>What best describes your work?<select name="profession" defaultValue="web-developer"><option value="web-developer">Freelance web developer</option><option value="video-editor">Freelance video editor</option><option value="creative">Another creative service</option></select></label>}
         {signup && <div className="auth-consents"><label><input type="checkbox" name="serviceConsent" required/><span>I agree to the <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</span></label><label><input type="checkbox" name="aiConsent"/><span>Let AI help write client messages. You can review every message before sending. (Optional)</span></label></div>}
+<div className="auth-trust-badges">
+  <span>🔓 Your data, always yours — one-click export</span>
+  <span>🛡️ 60-day money-back guarantee</span>
+  <span>🔐 Secure payments</span>
+</div>
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="auth-submit" type="submit" disabled={busy}><span>{busy ? 'Please wait…' : signup ? 'Start free' : 'Sign in'}</span><ArrowRight size={17}/></button>
         <p className="auth-switch">{signup ? 'Already have an account?' : 'New to NexBrief?'} <a href={signup ? '/sign-in' : '/start-free'}>{signup ? 'Sign in' : 'Start free'}</a></p>

@@ -10,6 +10,7 @@ import { effectiveWorkspacePlan, plans } from '../config/plans.js';
 import { qualifyInquiry } from '../services/qualificationService.js';
 import {CaptureForm as Form,FollowSequence as Sequence,ProposalShare as Share,JourneySettings,ServiceTemplate} from '../models/journey.js';
 import {queueMail,integrationStatus} from '../services/journeyService.js';
+import {sendClientReviewEmail} from '../services/smtpService.js';
 
 const router=Router();
 const wrap=asyncHandler;
@@ -89,6 +90,76 @@ router.post('/public/proposals/:token',rateLimit(10),wrap(async(req,res)=>{
  });
  res.json({data:{received:true}});
 }));
+
+// Public client review endpoints (magic-link, no auth)
+import { Project, ClientPortal } from '../models/journey.js';
+
+const reviewRateLimit = rateLimit(30);
+
+router.get('/review/:token', reviewRateLimit, wrap(async (req, res) => {
+  const portal = await ClientPortal.findOne({ token: req.params.token, active: true })
+    .populate({ path: 'projectId', populate: { path: 'clientId', select: 'name company email' } });
+  if (!portal || !portal.projectId) return res.status(404).json({ error: { message: 'Project link expired or unavailable.' } });
+
+  const project = portal.projectId;
+  const files = project.files || [];
+
+  // Find the latest deliverable file (video files prioritized)
+  const videoFiles = files.filter(f => f.mimeType?.startsWith('video/') || f.url?.match(/\.(mp4|mov|webm|mkv)$/i));
+  const latestDeliverable = videoFiles[videoFiles.length - 1] || files[files.length - 1];
+
+  res.json({
+    data: {
+      project: {
+        id: String(project._id),
+        name: project.name,
+        stage: project.stage,
+        deadline: project.deadline,
+        approvalStatus: project.approvalStatus,
+        files: files.map(f => ({ name: f.name, url: f.url, mimeType: f.mimeType, uploadedAt: f.uploadedAt })),
+        latestDeliverable: latestDeliverable ? { name: latestDeliverable.name, url: latestDeliverable.url, mimeType: latestDeliverable.mimeType } : null,
+      },
+      client: project.clientId ? { name: project.clientId.name, company: project.clientId.company, email: project.clientId.email } : null,
+      portal: { token: portal.token, messages: portal.messages || [] },
+    },
+  });
+}));
+
+router.post('/review/:token', reviewRateLimit, wrap(async (req, res) => {
+  const { type, text, name } = req.body;
+  if (!type || !['approve', 'changes', 'message'].includes(type)) {
+    return res.status(400).json({ error: { message: 'Invalid review type.' } });
+  }
+
+  const portal = await ClientPortal.findOne({ token: req.params.token, active: true })
+    .populate('projectId');
+  if (!portal || !portal.projectId) return res.status(404).json({ error: { message: 'Project link expired or unavailable.' } });
+
+  const project = portal.projectId;
+
+  // Add client message to portal
+  const message = { sender: 'client', text: text || type, createdAt: new Date() };
+  portal.messages = [...(portal.messages || []), message];
+  await portal.save();
+
+  // Update project approval status
+  if (type === 'approve') project.approvalStatus = 'approved';
+  else if (type === 'changes') project.approvalStatus = 'changes-requested';
+  await project.save();
+
+  // Record activity
+  const ActivityModel = (await import('../models/index.js')).ActivityModel;
+  await ActivityModel.create({
+    workspaceId: project.workspaceId,
+    leadId: project.clientId,
+    type: `project.${type}`,
+    summary: `Client ${type === 'message' ? 'sent a message' : type === 'approve' ? 'approved the deliverable' : 'requested changes'}`,
+    metadata: { projectId: String(project._id), clientName: name },
+  });
+
+  res.json({ data: { received: true, approvalStatus: project.approvalStatus } });
+}));
+
 router.use('/journey',requireAuth,requirePermission('leads:write'));
 const videoFormInput=z.object({title:z.string().trim().min(2).max(120),description:z.string().max(1000),services:z.array(z.string().trim().min(2).max(160)).min(1).max(20),customFields:z.array(customField).max(20),enabled:z.boolean(),notify:z.boolean(),showPackages:z.boolean().default(false)}).superRefine((v,c)=>{if(new Set(v.customFields.map(f=>f.id)).size!==v.customFields.length)c.addIssue({code:'custom',message:'Each question must have its own identifier.'});});
 for(const action of ['draft','publish'])router.put('/journey/form/'+action,wrap(async(req,res)=>{
