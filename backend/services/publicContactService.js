@@ -14,7 +14,7 @@ for (const [address, prefix] of [
   ["ff00::", 8], ["::ffff:0:0", 96],
 ]) blocked.addSubnet(address, prefix, "ipv6");
 
-const directoryHosts = new Set(["practo.com", "lybrate.com", "exa.ai", "justdial.com", "sulekha.com", "yelp.com", "google.com", "facebook.com", "instagram.com", "linkedin.com"]);
+const directoryHosts = new Set(["practo.com", "lybrate.com", "exa.ai", "justdial.com", "sulekha.com", "yelp.com", "google.com", "facebook.com", "instagram.com", "linkedin.com", "fitpass.co.in", "lbb.in"]);
 
 function siteUrl(input) {
   const url = new URL(input);

@@ -20,7 +20,7 @@ import { audit } from "../services/auditService.js";
 const discoverySchema = z.object({
   country: z.string().trim().min(2).max(80),
   state: z.string().trim().max(80).optional(),
-  city: z.string().trim().max(100).optional(),
+  city: z.string().trim().min(2).max(100),
   category: z.string().trim().min(2).max(120),
   keywords: z.string().trim().max(200).optional(),
   limit: z.number().int().min(1).max(100).default(20),
@@ -122,7 +122,10 @@ export async function listBusinesses(req, res) {
   const page = Math.max(1, Number(req.query.page || 1));
   const limit = Math.min(100, Math.max(1, Number(req.query.limit || 20)));
   const filter = { workspaceId: req.user.workspaceId };
-  if (req.query.jobId) filter.jobId = req.query.jobId;
+  if (req.query.jobId) {
+    if (!/^[a-f\d]{24}$/i.test(req.query.jobId)) return res.status(400).json({ error: { code: "INVALID_JOB_ID" } });
+    filter.jobId = req.query.jobId;
+  }
   const [items, total] = await Promise.all([
     DiscoveredBusinessModel.find(filter)
       .sort({ opportunityScore: -1, createdAt: -1 })

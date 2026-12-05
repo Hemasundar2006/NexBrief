@@ -7,7 +7,7 @@ async function discoverWithAgentReach(query) {
   return new Promise((resolve, reject) => {
     const [command, ...args] = agentReachCommand.trim().split(/\s+/);
     const searchText = [query.category, query.keywords, query.city, query.state, query.country].filter(Boolean).join(" ");
-    const child = spawn(command, [...args, searchText, "--limit", String(Math.min(query.limit, 50))], { shell: false, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, [...args, searchText, "--limit", String(Math.min(50, Math.max(20, query.limit * 2)))], { shell: false, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errorOutput = "";
     child.stdout.on("data", (chunk) => { output += chunk; });
@@ -27,9 +27,26 @@ async function discoverWithAgentReach(query) {
   });
 }
 
-function normalizeBusinesses(source, limit) {
+const categoryAliases = {
+  dental: ["dentist", "dentistry"], dentist: ["dental", "dentistry"],
+  gym: ["fitness"], fitness: ["gym"],
+  restaurant: ["cafe", "eatery"], cafe: ["restaurant"],
+};
+const cityAliases = { bangalore: ["bengaluru", "banglore"], bengaluru: ["bangalore", "banglore"], banglore: ["bangalore", "bengaluru"] };
+
+export function matchesDiscoveryQuery(business, query) {
+  const text = [business.name, business.title, business.description, business.snippet, business.location, business.category, business.websiteUrl, business.url, business.link]
+    .filter(Boolean).join(" ").toLowerCase();
+  const categoryWords = query.category.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2 && !["the", "and", "near", "services", "service", "clinic", "clinics", "center", "centre"].includes(word));
+  const categoryMatch = categoryWords.length === 0 || categoryWords.some((word) => [word, word.replace(/s$/, ""), ...(categoryAliases[word] || [])].some((term) => text.includes(term)));
+  const city = String(query.city || "").trim().toLowerCase();
+  const cityMatch = !city || [city, ...(cityAliases[city] || [])].some((term) => text.includes(term));
+  return categoryMatch && cityMatch;
+}
+
+function normalizeBusinesses(source, query) {
   const businesses = (Array.isArray(source) ? source : [])
-    .slice(0, limit)
+    .filter((business) => matchesDiscoveryQuery(business, query))
     .map((business) => ({
       providerId: String(business.providerId || business.id || business.url || business.link || ""),
       name: String(business.name || business.title || "").trim(),
@@ -39,12 +56,12 @@ function normalizeBusinesses(source, limit) {
       publicContact: business.publicContact || {},
     }))
     .filter((business) => business.name && business.providerId && isBusinessWebsite(business.websiteUrl));
-  return [...new Map(businesses.map((business) => [business.providerId, business])).values()];
+  return [...new Map(businesses.map((business) => [business.providerId, business])).values()].slice(0, query.limit);
 }
 
 export async function discoverBusinesses(query) {
   if (agentReachCommand) {
-    const businesses = normalizeBusinesses(await discoverWithAgentReach(query), query.limit);
+    const businesses = normalizeBusinesses(await discoverWithAgentReach(query), query);
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(8, businesses.length) }, async () => {
       while (next < businesses.length) {
