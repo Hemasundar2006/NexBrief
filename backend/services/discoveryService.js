@@ -4,7 +4,8 @@ async function discoverWithAgentReach(query) {
   const { spawn } = await import("node:child_process");
   return new Promise((resolve, reject) => {
     const [command, ...args] = agentReachCommand.trim().split(/\s+/);
-    const child = spawn(command, args, { shell: false, stdio: ["pipe", "pipe", "pipe"] });
+    const searchText = [query.category, query.keywords, query.city, query.state, query.country].filter(Boolean).join(" ");
+    const child = spawn(command, [...args, searchText], { shell: false, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errorOutput = "";
     child.stdout.on("data", (chunk) => { output += chunk; });
@@ -14,7 +15,7 @@ async function discoverWithAgentReach(query) {
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code !== 0) return reject(Object.assign(new Error(errorOutput.trim() || "Agent-Reach returned an error."), { code: "DISCOVERY_PROVIDER_ERROR" }));
-      try { const body = JSON.parse(output); resolve(Array.isArray(body) ? body : body.businesses); }
+      try { const body = JSON.parse(output); resolve(Array.isArray(body) ? body : body.businesses || body.items || []); }
       catch { reject(Object.assign(new Error("Agent-Reach returned invalid JSON."), { code: "DISCOVERY_PROVIDER_INVALID_RESPONSE" })); }
     });
     child.stdin.end(JSON.stringify(query));
@@ -25,11 +26,11 @@ function normalizeBusinesses(source, limit) {
   return (Array.isArray(source) ? source : [])
     .slice(0, limit)
     .map((business) => ({
-      providerId: String(business.providerId || business.id || ""),
-      name: String(business.name || "").trim(),
-      websiteUrl: business.websiteUrl ? String(business.websiteUrl) : undefined,
+      providerId: String(business.providerId || business.id || business.url || business.link || ""),
+      name: String(business.name || business.title || "").trim(),
+      websiteUrl: business.websiteUrl || business.url || business.link ? String(business.websiteUrl || business.url || business.link) : undefined,
       location: business.location ? String(business.location) : undefined,
-      category: business.category ? String(business.category) : undefined,
+      category: business.category ? String(business.category) : "Public web result",
       publicContact: business.publicContact || {},
     }))
     .filter((business) => business.name && business.providerId);
