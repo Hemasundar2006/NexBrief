@@ -11,7 +11,7 @@ for (const [address, prefix] of [
 ]) blocked.addSubnet(address, prefix, "ipv4");
 for (const [address, prefix] of [
   ["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 10],
-  ["ff00::", 8], ["::ffff:0:0", 96],
+  ["ff00::", 8],
 ]) blocked.addSubnet(address, prefix, "ipv6");
 
 const directoryHosts = new Set(["practo.com", "lybrate.com", "exa.ai", "justdial.com", "sulekha.com", "yelp.com", "google.com", "facebook.com", "instagram.com", "linkedin.com", "fitpass.co.in", "lbb.in"]);
@@ -24,11 +24,17 @@ function siteUrl(input) {
   return url;
 }
 
-async function publicLookup(host, _options, callback) {
+export function choosePublicAddress(addresses) {
+  if (!addresses.length || addresses.some(({ address, family }) => (family === 6 && address.toLowerCase().startsWith("::ffff:")) || blocked.check(address, family === 6 ? "ipv6" : "ipv4"))) throw new Error("Private network address");
+  return addresses.find(({ family }) => family === 4) || addresses[0];
+}
+
+async function publicLookup(host, options, callback) {
   try {
     const addresses = await lookup(host, { all: true });
-    if (!addresses.length || addresses.some(({ address, family }) => blocked.check(address, family === 6 ? "ipv6" : "ipv4"))) throw new Error("Private network address");
-    callback(null, addresses[0].address, addresses[0].family);
+    const selected = choosePublicAddress(addresses);
+    if (options?.all) callback(null, [selected]);
+    else callback(null, selected.address, selected.family);
   } catch (error) { callback(error); }
 }
 
