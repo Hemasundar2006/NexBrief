@@ -3,11 +3,18 @@ import { CreditCard, ShieldCheck } from 'lucide-react';
 import { api } from './api';
 import './adminBillingPages.css';
 
+export function AdminBilling({ preview }) {
+  const [rows,setRows]=useState([]); const [status,setStatus]=useState('pending'); const [error,setError]=useState(''); const [reason,setReason]=useState({});
+  const load=()=>{if(preview)return;api(`/admin/manual-subscriptions?status=${status}`).then(r=>setRows(r.data||[])).catch(e=>setError(e.message));}; useEffect(load,[preview,status]);
+  const review=async(row,action)=>{const rejectionReason=reason[row._id]||'';if(action==='reject'&&!rejectionReason)return setError('Enter a rejection reason first.');try{await api(`/admin/manual-subscriptions/${row._id}`,{method:'PATCH',body:JSON.stringify({action,rejectionReason})});load()}catch(e){setError(e.message)}};
+  return <section className="main-admin-page"><span className="platform-detail-kicker">MANUAL PLAN REVIEW</span><h1>Pro and Plus requests</h1><p>Review UTRs and payment screenshots. Approve only after you verify the payment.</p><div className="admin-billing-filters"><select value={status} onChange={e=>setStatus(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>{error&&<p role="alert">{error}</p>}<div className="admin-manual-request-list">{rows.map(row=><article className="admin-manual-request" key={row._id}><div><h3>{row.planId.toUpperCase()} · ₹{row.amount} · {row.billingCycle}</h3><p><b>{row.customerName}</b> · {row.email} · {row.phone}</p><p>UTR: <b>{row.utr}</b></p><p>{row.billingAddress?.line1}, {row.billingAddress?.city}, {row.billingAddress?.state} {row.billingAddress?.postalCode}</p>{row.paymentScreenshot&&<a href={row.paymentScreenshot} target="_blank" rel="noreferrer">View payment screenshot ↗</a>}{row.rejectionReason&&<p>Reason: {row.rejectionReason}</p>}</div>{status==='pending'&&<div className="admin-manual-actions"><button className="ws-button ws-primary" onClick={()=>review(row,'approve')}>Approve {row.planId}</button><input placeholder="Reason if rejecting" value={reason[row._id]||''} onChange={e=>setReason({...reason,[row._id]:e.target.value})}/><button className="ws-button ws-secondary" onClick={()=>review(row,'reject')}>Reject</button></div>}</article>)}{!rows.length&&<div className="admin-empty-row">No manual plan requests.</div>}</div></section>;
+}
+
 function Pager({ page, pages, total, onPage }) {
   return <div className="admin-billing-pager"><span>{total} records · Page {page} of {Math.max(1, pages)}</span><div><button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button></div></div>;
 }
 
-export function AdminBilling({ preview }) {
+export function AdminBillingLegacy({ preview }) {
   const [stats, setStats] = useState({});
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ page: 1, pages: 1, total: 0 });

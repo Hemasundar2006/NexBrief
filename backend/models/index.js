@@ -546,6 +546,31 @@ const FeedbackSchema = new Schema({
 FeedbackSchema.index({ email: 1, createdAt: -1 });
 const WaitlistModel = mongoose.models.Waitlist || mongoose.model("Waitlist", WaitlistSchema);
 const FeedbackModel = mongoose.models.Feedback || mongoose.model("Feedback", FeedbackSchema);
+const ManualSubscriptionRequestSchema = new Schema({
+  workspaceId: { type: Schema.Types.ObjectId, ref: "Workspace", required: true, index: true },
+  userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  planId: { type: String, enum: ["pro", "plus"], required: true },
+  billingCycle: { type: String, enum: ["MONTHLY", "YEARLY"], required: true },
+  amount: { type: Number, required: true, min: 0 },
+  currency: { type: String, default: "INR", maxlength: 3 },
+  customerName: { type: String, required: true, maxlength: 160 },
+  email: { type: String, required: true, lowercase: true, maxlength: 254 },
+  phone: { type: String, required: true, maxlength: 30 },
+  billingAddress: { line1: String, city: String, state: String, postalCode: String, country: { type: String, default: "India" } },
+  utr: { type: String, required: true, maxlength: 120 },
+  paymentScreenshot: { type: String, required: true, maxlength: 16000000 },
+  screenshotHash: { type: String, index: true },
+  riskScore: { type: Number, default: 0, min: 0, max: 100 },
+  riskLevel: { type: String, enum: ["low", "review", "high"], default: "review", index: true },
+  reviewSignals: { type: [String], default: [] },
+  status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending", index: true },
+  rejectionReason: { type: String, maxlength: 1000 },
+  reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+  reviewedAt: Date,
+  approvedAt: Date,
+}, options);
+ManualSubscriptionRequestSchema.index({ workspaceId: 1, status: 1, createdAt: -1 });
+const ManualSubscriptionRequestModel = mongoose.models.ManualSubscriptionRequest || mongoose.model("ManualSubscriptionRequest", ManualSubscriptionRequestSchema);
 const BillingTransactionModel =
   mongoose.models.BillingTransaction ||
   mongoose.model("BillingTransaction", BillingTransactionSchema);
@@ -575,6 +600,7 @@ export {
   PlatformSettingModel,
   WaitlistModel,
   FeedbackModel,
+  ManualSubscriptionRequestModel,
   SubscriptionModel,
   SubscriptionTransactionModel,
   SubscriptionWebhookModel,

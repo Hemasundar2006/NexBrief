@@ -1,0 +1,63 @@
+import { Router } from "express";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { ManualSubscriptionRequestModel, UserModel, WorkspaceModel } from "../models/index.js";
+import { requireAuth, requirePermission } from "../middleware/auth.js";
+import { asyncHandler } from "../middleware/errors.js";
+import { getPlan, publicPlans } from "../config/plans.js";
+
+const router = Router();
+const billing = z.object({ line1: z.string().trim().min(2).max(200), city: z.string().trim().min(2).max(80), state: z.string().trim().min(2).max(80), postalCode: z.string().trim().min(3).max(20), country: z.string().trim().min(2).max(80).default("India") });
+const requestSchema = z.object({ planId: z.enum(["pro", "plus"]), billingCycle: z.enum(["MONTHLY", "YEARLY"]), customerName: z.string().trim().min(2).max(160), email: z.string().email().max(254), phone: z.string().trim().min(7).max(30), billingAddress: billing, utr: z.string().trim().min(4).max(120), paymentScreenshot: z.string().regex(/^data:image\/(png|jpe?g|webp);base64,/).max(16000000) });
+
+router.get("/manual-subscriptions/plans", requireAuth, asyncHandler(async (_req, res) => res.json({ data: publicPlans().filter(p => p.id !== "free"), qrUrl: process.env.MANUAL_PAYMENT_QR_URL || "" })));
+router.post("/manual-subscriptions", requireAuth, requirePermission("workspace:manage"), asyncHandler(async (req, res) => {
+  const parsed = requestSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Enter billing details, UTR, and a payment screenshot." } });
+  const plan = getPlan(parsed.data.planId, parsed.data.billingCycle);
+  const workspace = await WorkspaceModel.findById(req.user.workspaceId);
+  const user = await UserModel.findById(req.user.id).select("name email").lean();
+  if (!workspace || !user) return res.status(404).json({ error: { code: "ACCOUNT_NOT_FOUND", message: "Workspace not found." } });
+  const existing = await ManualSubscriptionRequestModel.findOne({ workspaceId: workspace._id, status: "pending" });
+  if (existing) return res.status(409).json({ error: { code: "REQUEST_ALREADY_PENDING", message: "You already have a plan request awaiting review." } });
+  const screenshotHash = createHash("sha256").update(parsed.data.paymentScreenshot).digest("hex");
+  const duplicate = await ManualSubscriptionRequestModel.findOne({ $or: [{ screenshotHash }, { utr: parsed.data.utr }] }).lean();
+  const signals = [];
+  if (duplicate) signals.push("UTR or screenshot was submitted previously.");
+  if (parsed.data.paymentScreenshot.length < 1200) signals.push("Screenshot is unusually small.");
+  if (!/^[A-Za-z0-9\- ]{4,120}$/.test(parsed.data.utr)) signals.push("UTR format needs manual verification.");
+  const riskScore = Math.min(100, signals.length * 35 + (duplicate ? 40 : 0));
+  const row = await ManualSubscriptionRequestModel.create({ ...parsed.data, email: parsed.data.email.toLowerCase(), workspaceId: workspace._id, userId: user._id, amount: plan.amount, currency: plan.currency, screenshotHash, riskScore, riskLevel: riskScore >= 70 ? "high" : riskScore >= 35 ? "review" : "low", reviewSignals: signals });
+  res.status(201).json({ data: { id: row._id, status: row.status, amount: row.amount, message: "Payment submitted. The NexBrief admin will review it shortly." } });
+}));
+router.get("/manual-subscriptions/current", requireAuth, requirePermission("workspace:manage"), asyncHandler(async (req, res) => {
+  const row = await ManualSubscriptionRequestModel.findOne({ workspaceId: req.user.workspaceId }).sort({ createdAt: -1 }).lean();
+  res.json({ data: row });
+}));
+
+router.get("/admin/manual-subscriptions", requireAuth, asyncHandler(async (req, res) => {
+  if (!req.user.platformOwner) return res.status(403).json({ error: { code: "PLATFORM_OWNER_REQUIRED" } });
+  const status = ["pending", "approved", "rejected"].includes(req.query.status) ? req.query.status : undefined;
+  const filter = status ? { status } : {};
+  const rows = await ManualSubscriptionRequestModel.find(filter).populate("userId", "name email").sort({ createdAt: -1 }).limit(500).lean();
+  res.json({ data: rows });
+}));
+router.patch("/admin/manual-subscriptions/:id", requireAuth, asyncHandler(async (req, res) => {
+  if (!req.user.platformOwner) return res.status(403).json({ error: { code: "PLATFORM_OWNER_REQUIRED" } });
+  const parsed = z.object({ action: z.enum(["approve", "reject"]), rejectionReason: z.string().trim().min(2).max(1000).optional() }).safeParse(req.body);
+  if (!parsed.success || (parsed.data.action === "reject" && !parsed.data.rejectionReason)) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A rejection reason is required when rejecting." } });
+  const row = await ManualSubscriptionRequestModel.findById(req.params.id);
+  if (!row) return res.status(404).json({ error: { code: "REQUEST_NOT_FOUND", message: "Manual plan request not found." } });
+  if (row.status !== "pending") return res.status(409).json({ error: { code: "REQUEST_ALREADY_REVIEWED", message: "This request has already been reviewed." } });
+  const now = new Date();
+  row.status = parsed.data.action === "approve" ? "approved" : "rejected";
+  row.rejectionReason = parsed.data.rejectionReason || undefined; row.reviewedBy = req.user.id; row.reviewedAt = now;
+  if (row.status === "approved") row.approvedAt = now;
+  await row.save();
+  if (row.status === "approved") {
+    const expiresAt = new Date(now); expiresAt.setMonth(expiresAt.getMonth() + (row.billingCycle === "YEARLY" ? 12 : 1));
+    await WorkspaceModel.findByIdAndUpdate(row.workspaceId, { $set: { plan: row.planId, billingStatus: "active", subscriptionId: `manual_${row._id}`, subscriptionStatus: "MANUAL_APPROVED", billingCycle: row.billingCycle, subscriptionAmount: row.amount, subscriptionCurrency: row.currency, activatedAt: now, expiresAt, paidThrough: expiresAt, autoRenew: false } });
+  }
+  res.json({ data: row });
+}));
+export default router;

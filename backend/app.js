@@ -10,14 +10,13 @@ import privacyRoutes from "./routes/privacyRoutes.js";
 import waitlistRoutes from "./routes/waitlistRoutes.js";
 import discoveryRoutes from "./routes/discoveryRoutes.js";
 import platformRoutes from "./routes/platformRoutes.js";
-import paytmRoutes from "./routes/paytmRoutes.js";
 import journeyRoutes from "./routes/journeyRoutes.js";
 import workflowRoutes from './routes/workflowRoutes.js';
 import portalRoutes from './routes/portalRoutes.js';
 import publicInvoiceRoutes from './routes/publicInvoiceRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
-import subscriptionRoutes from "./routes/subscriptionRoutes.js";
+import manualSubscriptionRoutes from "./routes/manualSubscriptionRoutes.js";
 import {
   getPlatformSettings,
   isMaintenanceActive,
@@ -215,8 +214,7 @@ app.use("/api/platform", platformRoutes);
 // that installs requireAuth with router.use(). Admin and feedback routes still
 // enforce their own authentication inside waitlistRoutes.
 app.use("/api", waitlistRoutes);
-app.use("/api/paytm", paytmRoutes);
-app.use("/api", subscriptionRoutes);
+app.use("/api", manualSubscriptionRoutes);
 app.use("/api/leads", leadRoutes);
 import clientRoutes from "./routes/clientRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
