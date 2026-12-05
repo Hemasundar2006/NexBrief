@@ -379,6 +379,15 @@ body:has(.workspace){min-width:320px!important;overflow:hidden;background:#f8f8f
 @media(prefers-reduced-motion:reduce){.ws-tour-card,.ws-tour-spotlight{animation:none;transition:none}}
 @media(max-width:520px){.ws-preview-banner{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:18px}.ws-preview-banner>a{flex:0 1 auto}}
 @media(prefers-reduced-motion:reduce){.workspace *,.workspace *::before,.workspace *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(max-width:600px){
+ .ws-page{padding:18px 12px 28px}.ws-heading h1{font-size:clamp(24px,8vw,34px);line-height:1.08}.ws-heading-actions,.ws-heading-actions>*{width:100%}.ws-heading-actions{display:grid;grid-template-columns:1fr;gap:8px}
+ .ws-section-header{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}.ws-section-header>button,.ws-section-header>.ws-button{width:100%;justify-content:center}
+ .ws-card{padding:16px!important;border-radius:12px}.ws-form-grid,.ws-settings-form .ws-form-grid{grid-template-columns:1fr!important}.ws-settings-form{max-width:none;margin-top:14px}.ws-settings-form>.ws-button,.ws-settings-card .ws-button{width:100%;justify-content:center}.ws-settings-badge{align-self:flex-start}
+ .ws-setting-row{align-items:center!important;gap:12px!important}.ws-setting-row>span{min-width:0}.ws-setting-row input[type=checkbox]{flex:0 0 auto}.ws-trust-badges{display:grid!important;grid-template-columns:1fr;gap:7px!important}.ws-trust-badges span{width:100%;box-sizing:border-box}
+ .ws-account-page{gap:14px}.ws-account-hero h2{font-size:30px}.ws-account-card{padding:15px!important;gap:10px}.ws-account-card>.ws-plan-badge{margin-left:auto}.ws-plan-card-grid,.ws-account-grid,.ws-usage-grid{grid-template-columns:1fr!important}.ws-plan-cards-head{align-items:flex-start!important;flex-direction:column!important;gap:12px}.ws-billing-cycle{width:100%;display:grid!important;grid-template-columns:1fr 1fr}.ws-billing-cycle button{min-width:0!important;padding-inline:8px!important}.ws-manual-request{padding:14px!important}.ws-manual-request .ws-form-grid{grid-template-columns:1fr!important}.ws-manual-request .ws-button{width:100%;justify-content:center}.ws-qr-placeholder{min-height:290px!important;background-size:215px auto!important}
+ .ws-pagination{align-items:flex-start;flex-direction:column}.ws-pagination>div{width:100%;justify-content:space-between}.ws-lead-row{align-items:flex-start;flex-wrap:wrap;gap:8px}.ws-lead-row-main{flex:1 1 calc(100% - 50px);min-width:0}.ws-lead-actions{width:100%;justify-content:flex-end}.ws-lead-stage{max-width:45%}
+ .ws-dialog{width:calc(100% - 20px);max-height:92dvh}.ws-dialog-actions{display:grid!important;grid-template-columns:1fr!important}.ws-dialog-actions>*{width:100%;justify-content:center}.ws-toast{left:10px;right:10px;bottom:10px;max-width:none}
+}
 
 /* Only navigation and main content occupy the workspace grid. */
 @media (min-width: 821px) {
