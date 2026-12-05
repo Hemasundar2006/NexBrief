@@ -3,11 +3,12 @@ import { ArrowRight, Download, Globe2, LoaderCircle, MapPinned, Save, Search, Sh
 import { api, clientFlowApi } from './api';
 
 function downloadCsv(items) {
-  const header = ['Name', 'Category', 'Location', 'Website', 'Email', 'Phone'];
-  const rows = items.map(item => [item.name, item.category, item.location, item.websiteUrl, item.publicContact?.email, item.publicContact?.phone]);
-  const csv = [header, ...rows].map(row => row.map(value => `"${String(value || '').replaceAll('"', '""')}"`).join(',')).join('\n');
+  const header = ['Business Name', 'Google Maps Link', 'Rating', 'Review Count', 'Category', 'Opening Status', 'Address', 'Phone', 'Website', 'Email'];
+  const rows = items.map(item => [item.name, item.googleMapsUrl, item.rating, item.reviewCount, item.category, item.openingStatus, item.address || item.location, item.publicContact?.phone, item.websiteUrl, item.publicContact?.email]);
+  const cell = value => { const text = String(value ?? ''); const safe = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text; return `"${safe.replaceAll('"', '""')}"`; };
+  const csv = '\uFEFF' + [header, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'nexbrief-discovered-businesses.csv'; link.click(); URL.revokeObjectURL(url);
+  const link = document.createElement('a'); link.href = url; link.download = 'nexbrief-business-details.csv'; link.click(); URL.revokeObjectURL(url);
 }
 
 export default function OutboundDiscovery({ onToast, onError }) {
@@ -35,6 +36,6 @@ export default function OutboundDiscovery({ onToast, onError }) {
     {job && <div className={`ws-discovery-job ${job.status}`}><Sparkles size={16} />{job.status === 'completed' ? `${job.resultCount || 0} prospects are ready for review.` : `Discovery ${job.status}.`}</div>}
     <div className="ws-discovery-results-head"><div><span className="ws-eyebrow">RESULTS</span><h3>Review before you save</h3></div><button className="ws-button ws-secondary" disabled={!visible.length} onClick={() => downloadCsv(visible)}><Download size={15} />Download CSV</button></div>
     <div className="ws-discovery-results">{visible.map(item => <article className="ws-discovery-result" key={item._id}><div className="ws-discovery-result-icon"><Globe2 size={18} /></div><div className="ws-discovery-result-main"><strong>{item.name}</strong><small>{[item.category, item.location].filter(Boolean).join(' · ') || 'Public business record'}</small>{item.websiteUrl && <a href={item.websiteUrl} target="_blank" rel="noreferrer">{item.websiteUrl}</a>}<div className="ws-discovery-contacts"><span>Email: {item.publicContact?.email ? <a href={`mailto:${item.publicContact.email}`}>{item.publicContact.email}</a> : 'Not listed'}</span><span>Phone: {item.publicContact?.phone ? <a href={`tel:${item.publicContact.phone}`}>{item.publicContact.phone}</a> : 'Not listed'}</span></div></div><div className="ws-discovery-result-actions"><span>{item.opportunityScore ? `${item.opportunityScore}/100 fit` : 'Review'}</span>{(!item.publicContact?.email || !item.publicContact?.phone) && <button className="ws-button ws-secondary" onClick={() => checkContacts(item)} disabled={checking[item._id] || !item.websiteUrl}>{checking[item._id] ? 'Checking…' : 'Check contacts'}</button>}<button className="ws-button ws-secondary" onClick={() => save(item)} disabled={saved[item._id] || Boolean(item.crmLeadId)}><Save size={14} />{saved[item._id] || item.crmLeadId ? 'Saved' : 'Save lead'}</button></div></article>)}{!visible.length && <div className="ws-discovery-empty"><MapPinned size={22} /><strong>{job?.status === 'completed' ? 'No matching businesses found' : 'Your prospects will appear here'}</strong><p>{job?.status === 'completed' ? 'Try another service or nearby city. Unrelated directory results are hidden.' : 'Search by service and location to build a focused outbound list.'}</p></div>}</div>
-    <small className="ws-discovery-note"><ShieldCheck size={14} />Email and phone are shown only when publicly listed on a business website. Review each result before contacting anyone.</small>
+    <small className="ws-discovery-note"><ShieldCheck size={14} />The Excel-compatible CSV includes business name, Maps link, rating, reviews, category, address, phone, website, and email. Fields absent from the public source stay blank.</small>
   </section>;
 }
