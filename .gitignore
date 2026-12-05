@@ -10,4 +10,7 @@ frontend/dist/
 *.log
 .vite/
 coverage/
+.agent-bin/
+.agent-tools/
+.agent-python/
 .DS_Store

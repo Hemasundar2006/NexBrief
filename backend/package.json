@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "server:start": "node server.js",
+    "render:build": "sh scripts/install-agent-reach.sh",
     "check": "node --check server.js"
   },
   "dependencies": {

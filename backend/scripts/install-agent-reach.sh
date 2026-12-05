@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+npm ci
+
+mkdir -p .agent-bin
+export UV_UNMANAGED_INSTALL="$PWD/.agent-bin"
+export UV_TOOL_DIR="$PWD/.agent-tools"
+export UV_TOOL_BIN_DIR="$PWD/.agent-bin"
+export UV_PYTHON_INSTALL_DIR="$PWD/.agent-python"
+# Render's python3 shim prints setup logs during interpreter inspection.
+# Restrict uv to its own Python installation so it never probes that shim.
+export UV_PYTHON_PREFERENCE=only-managed
+
+curl -fsSL https://astral.sh/uv/install.sh -o .agent-bin/install-uv.sh
+sh .agent-bin/install-uv.sh
+.agent-bin/uv python install 3.12
+.agent-bin/uv tool install --python 3.12 https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
+.agent-bin/agent-reach setup
+.agent-bin/agent-reach version
