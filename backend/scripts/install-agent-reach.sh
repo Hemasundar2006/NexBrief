@@ -12,7 +12,9 @@ export UV_PYTHON_INSTALL_DIR="$PWD/.agent-python"
 # Render's python3 shim prints setup logs during interpreter inspection.
 # Restrict uv to its own Python installation so it never probes that shim.
 unset UV_NO_MANAGED_PYTHON
+unset UV_NO_PYTHON_DOWNLOADS
 export UV_PYTHON_PREFERENCE=only-managed
+export UV_PYTHON_DOWNLOADS=manual
 
 curl -fsSL https://astral.sh/uv/install.sh -o .agent-bin/install-uv.sh
 sh .agent-bin/install-uv.sh
