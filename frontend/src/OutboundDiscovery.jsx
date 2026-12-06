@@ -23,6 +23,16 @@ function downloadCsv(items) {
   URL.revokeObjectURL(url);
 }
 
+function savedIdsForSearch(jobId) {
+  if (!jobId) return new Set();
+  try {
+    const value = JSON.parse(sessionStorage.getItem(`nexbrief_discovery_saved_${jobId}`) || '[]');
+    return new Set(Array.isArray(value) ? value.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web-developer' }) {
   const isWebDeveloper = serviceRole === 'web-developer';
   const [form, setForm] = useState(initialSearch);
@@ -38,13 +48,16 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
 
   const refresh = async (jobId = activeJobId, nextPage = page) => {
     const response = await clientFlowApi.discoveredBusinesses(jobId, nextPage, 50);
-    const rows = response?.data || [];
+    const savedInBatch = savedIdsForSearch(jobId);
+    const rows = (response?.data || []).filter(item => !savedInBatch.has(item._id));
     setItems(rows);
-    setPagination(response?.pagination || { page: nextPage, pages: 1, total: rows.length });
+    const pageInfo = response?.pagination || { page: nextPage, pages: 1, total: rows.length };
+    setPagination({ ...pageInfo, total: Math.max(0, pageInfo.total - savedInBatch.size) });
     setSelected({});
   };
 
   useEffect(() => {
+    if (sessionStorage.getItem('nexbrief_discovery_results_cleared') === 'true') return;
     refresh(activeJobId, 1).catch(() => setItems([]));
   }, []);
 
@@ -58,6 +71,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
     setSelected({});
     onError('');
     sessionStorage.removeItem('nexbrief_discovery_job_id');
+    sessionStorage.removeItem('nexbrief_discovery_results_cleared');
     try {
       const response = await clientFlowApi.discover({ ...form, role: serviceRole, limit: 20 });
       const jobId = response.data.jobId;
@@ -103,9 +117,20 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
     setSaving(true);
     try {
       const results = await Promise.allSettled(chosen.map(item => clientFlowApi.saveDiscovered(item._id)));
-      const succeeded = results.filter(result => result.status === 'fulfilled').length;
+      const savedIds = new Set(chosen.filter((_, index) => results[index].status === 'fulfilled').map(item => item._id));
+      const succeeded = savedIds.size;
       const failed = results.length - succeeded;
-      await refresh(activeJobId, page);
+      if (succeeded) {
+        if (activeJobId) {
+          const storageKey = `nexbrief_discovery_saved_${activeJobId}`;
+          const previouslySaved = savedIdsForSearch(activeJobId);
+          savedIds.forEach(id => previouslySaved.add(id));
+          sessionStorage.setItem(storageKey, JSON.stringify([...previouslySaved]));
+        }
+        setItems(current => current.filter(item => !savedIds.has(item._id)));
+        setSelected(current => Object.fromEntries(Object.entries(current).filter(([id]) => !savedIds.has(id))));
+        setPagination(current => ({ ...current, total: Math.max(0, current.total - succeeded) }));
+      }
       if (failed) onError(`${succeeded} saved to Leads. ${failed} could not be saved; select them and try again.`);
       else onToast(`${succeeded} ${succeeded === 1 ? 'lead' : 'leads'} saved. Open Leads to message them one by one.`);
     } catch (error) {
@@ -141,6 +166,18 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
   const changePage = nextPage => {
     setPage(nextPage);
     refresh(activeJobId, nextPage).catch(error => onError(error.message));
+  };
+
+  const clearResults = () => {
+    setItems([]);
+    setSelected({});
+    setJob(null);
+    setActiveJobId('');
+    setPage(1);
+    setPagination({ page: 1, pages: 1, total: 0 });
+    sessionStorage.removeItem('nexbrief_discovery_job_id');
+    sessionStorage.setItem('nexbrief_discovery_results_cleared', 'true');
+    onToast('This search was cleared from Outbound. Saved leads remain in Leads.');
   };
 
   if (!isWebDeveloper) {
@@ -204,9 +241,12 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           <div className="nb-prospect-title">
             <span className="ws-eyebrow">SEARCH RESULTS · {pagination.total || items.length}</span>
             <h3 id="nb-prospect-heading">Choose who to save</h3>
-            <p>Review the phone, email, and website. Saved businesses appear in Leads.</p>
+            <p>Review phone, email, and website. Saved businesses move to Leads and clear from this search.</p>
           </div>
           <div className="nb-prospect-actions">
+            {(items.length > 0 || job?.status === 'completed') && (
+              <button type="button" className="ws-button ws-secondary" onClick={clearResults}>Clear results</button>
+            )}
             <button type="button" className="ws-button ws-secondary" disabled={!items.length || exporting} onClick={exportResults}>
               {exporting ? <LoaderCircle size={15} className="ws-spin" /> : <Download size={15} />}
               {exporting ? 'Preparing CSV…' : 'Download CSV'}
