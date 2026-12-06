@@ -85,6 +85,34 @@ export async function confirmQuota(reservationId) {
     { $inc: { reserved: -reservation.amount, used: reservation.amount } },
   );
 }
+export async function settleQuota(reservationId, actualAmount) {
+  if (!reservationId) return;
+  const reservation = await QuotaReservationModel.findOne({
+    _id: reservationId,
+    status: "reserved",
+  }).lean();
+  if (!reservation) return;
+  const usedAmount = Math.max(0, Math.min(reservation.amount, Math.floor(Number(actualAmount) || 0)));
+  const finalized = await QuotaReservationModel.findOneAndUpdate(
+    { _id: reservationId, status: "reserved" },
+    { $set: { status: "confirmed", amount: usedAmount } },
+    { new: true },
+  );
+  if (!finalized) return;
+  await UsageLedgerModel.updateOne(
+    {
+      workspaceId: reservation.workspaceId,
+      feature: reservation.feature,
+      periodStart: reservation.periodStart,
+    },
+    {
+      $inc: {
+        reserved: -reservation.amount,
+        used: usedAmount,
+      },
+    },
+  );
+}
 export async function releaseQuota(reservationId) {
   const reservation = await QuotaReservationModel.findOneAndUpdate(
     { _id: reservationId, status: "reserved" },

@@ -74,7 +74,8 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
       setJob(current.data);
       if (current.data.status === 'completed') {
         await refresh(jobId, 1);
-        onToast(`${current.data.resultCount || 0} businesses found.`);
+        const foundCount = current.data.resultCount || 0;
+        onToast(`${foundCount} businesses found. ${foundCount} discovery credits used.`);
       } else {
         onError(current.data.errorMessage || 'The search is taking longer than expected. Try again shortly.');
       }
@@ -191,6 +192,11 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         </div>
       </form>
 
+      {job?.status === 'completed' && (
+        <p className="nb-search-result-count" role="status">
+          <Check size={15} /> {job.resultCount || 0} businesses found · {job.resultCount || 0} discovery credits counted
+        </p>
+      )}
       {job?.status === 'failed' && <div className="ws-discovery-job failed" role="status">{job.errorMessage || 'Search did not finish. Please try again.'}</div>}
 
       <section className="nb-prospect-section" aria-labelledby="nb-prospect-heading">

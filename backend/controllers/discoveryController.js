@@ -14,6 +14,7 @@ import {
   getUsage,
   releaseQuota,
   reserveQuota,
+  settleQuota,
 } from "../services/quotaService.js";
 import { audit } from "../services/auditService.js";
 import { aiConfig, chatCompletion } from "../../ai-service/client.js";
@@ -73,7 +74,7 @@ async function runDiscovery(job, reservationId) {
         },
       },
     );
-    await confirmQuota(reservationId);
+    await settleQuota(reservationId, businesses.length);
   } catch (error) {
     await DiscoveryJobModel.updateOne(
       { _id: job._id },
@@ -95,7 +96,20 @@ export async function startDiscovery(req, res) {
     return res.status(400).json({
       error: { code: "VALIDATION_ERROR", details: value.error.flatten() },
     });
-  const quota = await reserveQuota(req, "discoveries", 1);
+  const usage = await getUsage(req.user.workspaceId);
+  const remaining = usage.data.discoveries?.remaining;
+  const requestedCount = remaining == null
+    ? value.data.limit
+    : Math.min(value.data.limit, remaining);
+  if (requestedCount < 1)
+    return res.status(429).json({
+      error: {
+        code: "QUOTA_EXCEEDED",
+        message: "Your monthly business discovery limit has been reached.",
+        upgrade: true,
+      },
+    });
+  const quota = await reserveQuota(req, "discoveries", requestedCount);
   if (!quota)
     return res.status(429).json({
       error: {
@@ -107,7 +121,7 @@ export async function startDiscovery(req, res) {
   const job = await DiscoveryJobModel.create({
     workspaceId: req.user.workspaceId,
     createdBy: req.user.id,
-    query: value.data,
+    query: { ...value.data, limit: requestedCount },
     provider: process.env.BUSINESS_DISCOVERY_PROVIDER_NAME || "not-configured",
   });
   setImmediate(() => runDiscovery(job, quota.reservation._id));
