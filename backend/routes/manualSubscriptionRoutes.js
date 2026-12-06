@@ -5,7 +5,7 @@ import { ManualSubscriptionRequestModel, UserModel, WorkspaceModel } from "../mo
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errors.js";
 import { getPlan, publicPlans } from "../config/plans.js";
-import { sendManualPlanApprovedEmail } from "../services/smtpService.js";
+import { sendManualPlanApprovedEmail, sendAdminPlanRequestEmail } from "../services/smtpService.js";
 
 const router = Router();
 const billing = z.object({ line1: z.string().trim().min(2).max(200), city: z.string().trim().min(2).max(80), state: z.string().trim().min(2).max(80), postalCode: z.string().trim().min(3).max(20), country: z.string().trim().min(2).max(80).default("India") });
@@ -29,6 +29,9 @@ router.post("/manual-subscriptions", requireAuth, requirePermission("workspace:m
   if (!/^[A-Za-z0-9\- ]{4,120}$/.test(parsed.data.utr)) signals.push("UTR format needs manual verification.");
   const riskScore = Math.min(100, signals.length * 35 + (duplicate ? 40 : 0));
   const row = await ManualSubscriptionRequestModel.create({ ...parsed.data, email: parsed.data.email.toLowerCase(), workspaceId: workspace._id, userId: user._id, amount: plan.amount, currency: plan.currency, screenshotHash, riskScore, riskLevel: riskScore >= 70 ? "high" : riskScore >= 35 ? "review" : "low", reviewSignals: signals });
+  sendAdminPlanRequestEmail({ id: String(row._id), name: user.name, email: user.email, plan: row.planId, billingCycle: row.billingCycle, amount: row.amount, currency: row.currency }).catch((error) => {
+    console.error('[admin-plan-request-email] delivery failed', { code: error?.code || 'EMAIL_ERROR' });
+  });
   res.status(201).json({ data: { id: row._id, status: row.status, amount: row.amount, message: "Payment submitted. The NexBrief admin will review it shortly." } });
 }));
 router.get("/manual-subscriptions/current", requireAuth, requirePermission("workspace:manage"), asyncHandler(async (req, res) => {

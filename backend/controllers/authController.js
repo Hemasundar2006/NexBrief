@@ -24,7 +24,7 @@ import {
 import { audit } from "../services/auditService.js";
 import { seedWorkspaceRoles } from "../services/roleService.js";
 import { getPlatformSettings } from "../services/platformSettingsService.js";
-import { sendWelcomeEmail, sendPasswordResetEmail } from "../services/smtpService.js";
+import { sendWelcomeEmail, sendPasswordResetEmail, sendAdminNewAccountEmail } from "../services/smtpService.js";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -135,6 +135,9 @@ export async function register(req, res) {
       message: error?.message || 'Unknown SMTP error',
       recipient: email,
     });
+  });
+  sendAdminNewAccountEmail({ id: current.id, name: value.name, email, profession: value.profession, plan: beta ? 'pro' : 'free' }).catch((error) => {
+    console.error('[admin-registration-email] delivery failed', { code: error?.code || 'EMAIL_ERROR' });
   });
   res.status(201).json({
     data: {
