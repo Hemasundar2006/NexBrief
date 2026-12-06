@@ -21,8 +21,21 @@ export async function reserveQuota(req, feature, amount = 1) {
     .select("plan subscriptionId expiresAt")
     .lean();
   const planName = effectiveWorkspacePlan(workspace);
-  const limit = plans[planName]?.[feature] ?? plans.free[feature];
+  const planFeature = feature === "leads" ? "storedLeads" : feature;
+  const planLimits = plans[planName] || plans.free;
+  const limit = Object.hasOwn(planLimits, planFeature)
+    ? planLimits[planFeature]
+    : plans.free[planFeature];
   if (limit == null) return { reservation: { _id: null }, planName, limit: null, unlimited: true };
+  // Saved leads are a total active-record cap, not a monthly allowance. This
+  // keeps manual adds and CSV imports aligned with public inbound submissions.
+  if (feature === "leads") {
+    const storedLeads = await LeadModel.countDocuments({
+      workspaceId: req.user.workspaceId,
+      archivedAt: null,
+    });
+    if (storedLeads + amount > limit) return null;
+  }
   const start = periodStart();
   const key = reservationKey(req);
   let existing = await QuotaReservationModel.findOne({
@@ -142,14 +155,14 @@ export async function getUsage(workspaceId) {
   }).lean();
   const storedLeads = await LeadModel.countDocuments({ workspaceId, archivedAt: null });
   const data = {};
-  for (const [feature, limit] of Object.entries({discoveries:plan.discoveries,audits:plan.audits,outreach:plan.outreach,leads:plan.storedLeads,clients:plan.clients,proposals:plan.proposals,activeProjects:plan.activeProjects,tasks:plan.tasks,invoices:plan.invoices,reviews:plan.reviews})) {
+  for (const [feature, limit] of Object.entries({discoveries:plan.discoveries,audits:plan.audits,outreach:plan.outreach,aiQualifications:plan.aiQualifications,leads:plan.storedLeads,clients:plan.clients,proposals:plan.proposals,activeProjects:plan.activeProjects,tasks:plan.tasks,invoices:plan.invoices,reviews:plan.reviews})) {
     if (limit == null) { data[feature] = {used:0,reserved:0,limit:null,remaining:null}; continue; }
     const row = ledgers.find((item) => item.feature === feature);
     data[feature] = {
-      used: row?.used || 0,
+      used: feature === "leads" ? storedLeads : row?.used || 0,
       reserved: row?.reserved || 0,
       limit,
-      remaining: Math.max(0, limit - (row?.used || 0) - (row?.reserved || 0)),
+      remaining: Math.max(0, limit - (feature === "leads" ? storedLeads : row?.used || 0) - (row?.reserved || 0)),
     };
   }
   return {

@@ -166,8 +166,8 @@ for(const action of ['draft','publish'])router.put('/journey/form/'+action,wrap(
  const workspace=await WorkspaceModel.findById(req.user.workspaceId).select('profession');if(workspace?.profession!=='video-editor')return res.sendStatus(403);
  const value=videoFormInput.parse(req.body);
  if(action==='publish'){
-  const packageReady=await ServiceTemplate.exists({workspaceId:req.user.workspaceId,profession:'video-editor',active:true,publicVisible:true});
-  if(!packageReady)return res.status(409).json({error:{message:'Publish a video package before publishing your enquiry form.'}});
+  // Inbound enquiries are available on every plan. Packages are optional extras
+  // on the public form, so a Free video editor can publish a brief form alone.
   value.showPackages=true;
  }
  const update=action==='draft'?{$set:{draft:value}}:{$set:value,$unset:{draft:1},$inc:{formVersion:1}};

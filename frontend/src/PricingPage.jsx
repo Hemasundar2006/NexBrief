@@ -16,9 +16,10 @@ const pricingPlans = [
     description: 'A simple home for your client work.',
     price: 0,
     features: [
-      'Capture and qualify new leads',
-      'Track your sales pipeline',
-      'Manage proposals and deposits',
+      'Public enquiry form for web and video clients',
+      'Up to 20 saved leads · inbound enquiries count toward this limit',
+      '10 AI outreach drafts and 10 AI lead qualifications per month',
+      '5 website checks per month',
     ],
   },
   {
@@ -29,7 +30,8 @@ const pricingPlans = [
     yearlyPrice: 1100,
     features: [
       'Everything in Free',
-      'AI-assisted outreach drafts',
+      'Up to 1,000 saved leads',
+      '200 AI outreach drafts and 200 AI lead qualifications per month',
       'Import leads and keep next steps visible',
     ],
   },
@@ -42,8 +44,9 @@ const pricingPlans = [
     featured: true,
     features: [
       'Everything in Pro',
-      'Higher AI draft and discovery limits',
-      'Up to 5,000 stored leads',
+      'Up to 5,000 saved leads',
+      '1,000 AI outreach drafts and 1,000 AI lead qualifications per month',
+      'Higher business discovery limits',
       'Priority workspace capacity',
     ],
   },
