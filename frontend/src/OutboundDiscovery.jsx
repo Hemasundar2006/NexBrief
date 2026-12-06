@@ -13,7 +13,7 @@ function safeCsvCell(value) {
 
 function downloadCsv(items, isVideoEditor) {
   const columns = isVideoEditor
-    ? ['Creator / business', 'Category', 'Location', 'Platform / content fit', 'Editing service', 'Phone', 'Email', 'Profile / website']
+    ? ['Potential client', 'Category', 'Location', 'Platform / content fit', 'Editing service', 'Phone', 'Email', 'Profile / website']
     : ['Business name', 'Category', 'City / address', 'Phone', 'Email', 'Website', 'Maps link', 'Rating', 'Reviews'];
   const rows = items.map(item => isVideoEditor
     ? [item.name, item.category, item.address || item.location, (item.opportunitySignals || []).join('; '), item.suggestedService, item.publicContact?.phone, item.publicContact?.email, item.websiteUrl]
@@ -22,7 +22,7 @@ function downloadCsv(items, isVideoEditor) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = isVideoEditor ? 'nexbrief-video-prospects.csv' : 'nexbrief-prospects.csv';
+  link.download = isVideoEditor ? 'nexbrief-video-editing-prospects.csv' : 'nexbrief-prospects.csv';
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -93,7 +93,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
       if (current.data.status === 'completed') {
         await refresh(jobId, 1);
         const foundCount = current.data.resultCount || 0;
-        onToast(`${foundCount} ${isVideoEditor ? 'creator prospects' : 'businesses'} found. ${foundCount} discovery credits used.`);
+        onToast(`${foundCount} ${isVideoEditor ? 'potential editing clients' : 'businesses'} found. ${foundCount} discovery credits used.`);
       } else {
         onError(current.data.errorMessage || 'The search is taking longer than expected. Try again shortly.');
       }
@@ -194,16 +194,16 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         <div className="ws-discovery-search-glow" aria-live="polite">
           <div className="ws-discovery-dot-field" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <i key={index} />)}</div>
           <div className="ws-discovery-search-orb"><LoaderCircle size={22} className="ws-spin" /></div>
-          <strong>{isVideoEditor ? 'Finding creator prospects' : 'Finding businesses'}</strong>
-          <span>{isVideoEditor ? 'Searching public creator and business profiles for your location…' : 'Searching public business listings for your location…'}</span>
+          <strong>{isVideoEditor ? 'Finding video-editing opportunities' : 'Finding businesses'}</strong>
+          <span>{isVideoEditor ? 'Looking for people and businesses publishing video content who may need editing support…' : 'Searching public business listings for your location…'}</span>
         </div>
       )}
 
       <header className="nb-outbound-hero">
         <div>
           <span className="nb-outbound-kicker">{isVideoEditor ? <Film size={15} /> : <MapPinned size={15} />} OUTBOUND · {isVideoEditor ? 'VIDEO EDITING' : 'WEB DEVELOPMENT'}</span>
-          <h2>{isVideoEditor ? 'Find creators who may need editing help.' : 'Find businesses to work with.'}</h2>
-          <p>{isVideoEditor ? 'Find public creator profiles by location and platform, review the fit, then save only the people you want to contact.' : 'Search a location, check the contact details, and save only the businesses you want to follow up with.'}</p>
+          <h2>{isVideoEditor ? 'Find people who may need video editing.' : 'Find businesses to work with.'}</h2>
+          <p>{isVideoEditor ? 'Search for creators, podcasters, brands, and businesses publishing video content—not video editors or editing agencies.' : 'Search a location, check the contact details, and save only the businesses you want to follow up with.'}</p>
         </div>
         <span className="nb-outbound-trust"><ShieldCheck size={15} /> Public business information</span>
       </header>
@@ -213,7 +213,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           <label>Country<input name="country" value={form.country} onChange={updateSearch} required /></label>
           <label>State <span>Optional</span><input name="state" value={form.state} onChange={updateSearch} placeholder="Andhra Pradesh" /></label>
           <label>City or area<input name="city" value={form.city} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. Hyderabad' : 'e.g. Ongole'} minLength={2} required /></label>
-          <label>{isVideoEditor ? 'Creator or business type' : 'Business type'}<input name="category" value={form.category} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. podcasters, coaches, realtors' : 'e.g. dental clinics'} required /></label>
+          <label>{isVideoEditor ? 'Potential client type' : 'Business type'}<input name="category" value={form.category} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. podcasters, coaches, realtors, local brands' : 'e.g. dental clinics'} required /></label>
           {isVideoEditor && <>
             <label>Platform<select name="platform" value={form.platform} onChange={updateSearch}><option value="">Any platform</option><option>YouTube</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option></select></label>
             <label>Content type<select name="contentType" value={form.contentType} onChange={updateSearch}><option value="">Any video content</option><option>Reels and Shorts</option><option>Podcast clips</option><option>Long-form video</option><option>Product videos</option></select></label>
@@ -221,7 +221,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           <label className="nb-search-service">{isVideoEditor ? 'Editing service to offer' : 'Service you offer'} <span>Optional</span><input name="serviceNeed" value={form.serviceNeed} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. podcast clips and captions' : 'e.g. website redesign'} /></label>
           <button className="ws-button ws-primary nb-search-submit" disabled={busy}>
             {busy ? <LoaderCircle size={16} className="ws-spin" /> : <Search size={16} />}
-            {busy ? 'Searching…' : isVideoEditor ? 'Find creators' : 'Find businesses'}
+            {busy ? 'Searching…' : isVideoEditor ? 'Find opportunities' : 'Find businesses'}
             {!busy && <ArrowRight size={15} />}
           </button>
         </div>
@@ -229,7 +229,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
 
       {job?.status === 'completed' && (
         <p className="nb-search-result-count" role="status">
-          <Check size={15} /> {job.resultCount || 0} {isVideoEditor ? 'creator prospects' : 'businesses'} found · {job.resultCount || 0} discovery credits counted
+          <Check size={15} /> {job.resultCount || 0} {isVideoEditor ? 'potential editing clients' : 'businesses'} found · {job.resultCount || 0} discovery credits counted
         </p>
       )}
       {job?.status === 'failed' && <div className="ws-discovery-job failed" role="status">{job.errorMessage || 'Search did not finish. Please try again.'}</div>}
@@ -300,8 +300,8 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           {!items.length && (
             <div className="nb-prospect-empty">
               <span><MapPinned size={22} /></span>
-              <strong>{job?.status === 'completed' ? isVideoEditor ? 'No creator prospects found' : 'No businesses found' : 'Start with a location and type'}</strong>
-              <p>{job?.status === 'completed' ? 'Try a nearby area, platform, or a different creator type.' : 'Review results, select the prospects you want, and save them together.'}</p>
+              <strong>{job?.status === 'completed' ? isVideoEditor ? 'No potential editing clients found' : 'No businesses found' : 'Start with a location and type'}</strong>
+              <p>{job?.status === 'completed' ? isVideoEditor ? 'Try a different client niche or a wider area. Video editors and editing agencies are excluded from these results.' : 'Try a nearby area, platform, or a different business type.' : 'Review results, select the prospects you want, and save them together.'}</p>
             </div>
           )}
         </div>
@@ -315,7 +315,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         )}
       </section>
 
-      <p className="nb-outbound-footnote"><ShieldCheck size={14} />Review public {isVideoEditor ? 'creator or business profile' : 'business'} details before contacting anyone. CSV export includes search results; saving selected prospects puts them in Leads for one-by-one follow-up.</p>
+      <p className="nb-outbound-footnote"><ShieldCheck size={14} />Review each potential client’s public {isVideoEditor ? 'profile or business page' : 'business listing'} before contacting them. CSV export includes search results; saving selected prospects puts them in Leads for one-by-one follow-up.</p>
     </section>
   );
 }

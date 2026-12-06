@@ -35,11 +35,11 @@ function searchRoute(query, configuredArgs) {
 function discoverySearchText(query) {
   const location = [query.city, query.state, query.country].filter(Boolean).join(", ");
   if (query.role === "video-editor") {
-    const format = query.contentType ? `creating ${query.contentType}` : "publishing video content";
-    const platform = query.platform ? `on ${query.platform}` : "on public creator platforms";
-    const niche = query.category || "independent creators";
-    const offer = query.serviceNeed ? `Relevant to ${query.serviceNeed}` : "Relevant to freelance video editing services";
-    return `Find public ${niche} video creators ${platform} in or near ${location}, ${format}. ${offer}. Return creator or channel names and public profile or website URLs.`;
+    const format = query.contentType ? `who publish ${query.contentType}` : "who regularly publish video content";
+    const platform = query.platform ? `on ${query.platform}` : "on public social or video platforms";
+    const niche = query.category || "creators, podcasters, brands, and local businesses";
+    const offer = query.serviceNeed ? `Potential need: ${query.serviceNeed}` : "Potential need: outsourced video editing, clips, captions, or repurposing";
+    return `Find potential customers for a freelance video editor: ${niche} in or near ${location}, ${format} ${platform}. ${offer}. Return people or businesses that publish content and could buy editing help. Exclude video editors, editing agencies, post-production providers, and other editing-service vendors. Return their public profile or business website URLs.`;
   }
   return [query.category, query.keywords, query.serviceNeed, query.city, query.state, query.country].filter(Boolean).join(" ");
 }
@@ -77,6 +77,7 @@ const categoryAliases = {
 };
 const cityAliases = { bangalore: ["bengaluru", "banglore"], bengaluru: ["bangalore", "banglore"], banglore: ["bangalore", "bengaluru"] };
 const creatorProfileHosts = new Set(["youtube.com", "youtu.be", "instagram.com", "tiktok.com", "linkedin.com", "facebook.com", "vimeo.com", "twitch.tv", "x.com", "twitter.com", "threads.net"]);
+const editingProviderPattern = /\b(?:freelance|professional|experienced|certified)\s+video\s+editor\b|\bvideo\s+editing\s+(?:service|services|agency|studio|company)\b|\bpost[- ]production\s+(?:service|services|agency|studio|company)\b|\bediting\s+agency\b|\b(?:i|we)\s+(?:offer|provide|speciali[sz]e in)\s+(?:professional\s+)?video editing\b|\bvideo editor for hire\b/i;
 
 function normalizeUrl(input) {
   const value = String(input || "").trim();
@@ -90,6 +91,21 @@ function isPublicCreatorProfile(input) {
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
     return url.protocol === "https:" && !url.port && !url.username && !url.password && url.pathname.length > 1 && [...creatorProfileHosts].some((domain) => host === domain || host.endsWith(`.${domain}`));
   } catch { return false; }
+}
+
+function isEditingServiceProvider(business) {
+  const raw = business.raw && typeof business.raw === "object" ? business.raw : {};
+  const author = business.author && typeof business.author === "object" ? business.author : raw.author && typeof raw.author === "object" ? raw.author : {};
+  // Use profile/business descriptors rather than post titles, which may
+  // mention editing as a topic even when the account is a potential client.
+  const providerRole = [business.profession, business.category, business.businessType, business.business_type, raw.profession, raw.category, raw.business_type]
+    .filter((value) => typeof value === "string").join(" ");
+  if (/\bvideo\s+editor\b|\bvideo\s+editing\b/i.test(providerRole)) return true;
+  const providerDescription = [business.service, business.services, business.description,
+    business.bio, business.snippet, author.description, author.bio,
+    raw.service, raw.services, raw.description, raw.bio,
+  ].filter((value) => typeof value === "string").join(" ");
+  return editingProviderPattern.test(providerDescription);
 }
 
 export function matchesDiscoveryQuery(business, query) {
@@ -109,6 +125,7 @@ export function matchesDiscoveryQuery(business, query) {
 function normalizeBusinesses(source, query) {
   const businesses = (Array.isArray(source) ? source : [])
     .filter((business) => business && typeof business === "object" && matchesDiscoveryQuery(business, query))
+    .filter((business) => query.role !== "video-editor" || !isEditingServiceProvider(business))
     .map((business) => {
       const raw = business.raw && typeof business.raw === "object" ? business.raw : {};
       const channel = business.channel && typeof business.channel === "object" ? business.channel : raw.channel && typeof raw.channel === "object" ? raw.channel : {};
@@ -142,7 +159,7 @@ function normalizeBusinesses(source, query) {
       ].filter(Boolean);
       const signals = query.role === "video-editor" ? videoSignals : webSignals;
       const suggestedService = query.role === "video-editor"
-        ? (query.serviceNeed || (/podcast/.test(text) ? "Podcast clips and short-form editing" : "Short-form video editing"))
+        ? (query.serviceNeed || (/podcast/.test(text) ? "Podcast clips and short-form editing" : "Video editing and content repurposing"))
         : (query.serviceNeed || "Website redesign and conversion improvements");
       const sourceContact = business.publicContact || business.public_contact || raw.publicContact || raw.public_contact || {};
       const emailCandidate = String(sourceContact.email || business.email || business.contactEmail || business.contact_email || raw.email || "").trim();
@@ -163,7 +180,7 @@ function normalizeBusinesses(source, query) {
         address: business.address || raw.address ? String(business.address || raw.address) : undefined,
         openingStatus: business.openingStatus ? String(business.openingStatus) : undefined,
         location: location ? String(location) : undefined,
-        category: category ? String(category) : query.role === "video-editor" ? "Public creator profile" : "Public web result",
+        category: category ? String(category) : query.role === "video-editor" ? "Potential editing client" : "Public web result",
         publicContact,
         role: query.role,
         suggestedService,
