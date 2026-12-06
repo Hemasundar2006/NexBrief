@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, CircleHelp, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, AlertTriangle, Eye, EyeOff, WandSparkles } from 'lucide-react';
 import { authToken, clientFlowApi, api } from './api';
 import './auth.css';
 
@@ -7,7 +7,24 @@ export default function AuthPage({ mode = 'signup' }) {
   const signup = mode === 'signup';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [platformStatus, setPlatformStatus] = useState(null);
+
+  function suggestPassword() {
+    const groups = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%&*'];
+    const all = groups.join('');
+    const random = (limit) => {
+      const range = Math.floor(0x100000000 / limit) * limit;
+      let value;
+      do { value = crypto.getRandomValues(new Uint32Array(1))[0]; } while (value >= range);
+      return value % limit;
+    };
+    const chars = [...groups.map(group => group[random(group.length)]), ...Array.from({ length: 16 }, () => all[random(all.length)])];
+    for (let i = chars.length - 1; i > 0; i--) { const j = random(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+    setPassword(chars.join(''));
+    setShowPassword(true);
+  }
 
   useEffect(() => {
     api('/status')
@@ -63,7 +80,8 @@ export default function AuthPage({ mode = 'signup' }) {
         )}
         {signup && <label>Your name<input name="name" autoComplete="name" placeholder="Alex Morgan" minLength="2" maxLength="100" required/></label>}
         <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required/></label>
-        <label>Password<input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : 1} maxLength="128" placeholder={signup ? 'Use 12+ characters, a number, and a symbol' : 'Enter your password'} required/></label>
+        <label>Password<span className="auth-password-field"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : 1} maxLength="128" placeholder={signup ? 'Create a password' : 'Enter your password'} value={password} onChange={event=>setPassword(event.target.value)} required/><button type="button" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(value=>!value)}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></span></label>
+        {signup&&<button type="button" className="auth-suggest-password" onClick={suggestPassword}><WandSparkles size={15}/> Suggest a strong password</button>}
         {signup && <label>What best describes your work?<select name="profession" defaultValue="web-developer"><option value="web-developer">Freelance web developer</option><option value="video-editor">Freelance video editor</option><option value="creative">Another creative service</option></select></label>}
         {signup && <div className="auth-consents"><label><input type="checkbox" name="serviceConsent" required/><span>I agree to the <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</span></label><label><input type="checkbox" name="aiConsent"/><span>Let AI help write client messages. You can review every message before sending. (Optional)</span></label></div>}
 <div className="auth-trust-badges">
