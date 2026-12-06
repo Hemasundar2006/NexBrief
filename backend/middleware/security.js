@@ -11,6 +11,35 @@ export function securityHeaders(_req, res, next) {
   }
   next();
 }
+
+const unsafeQueryKeys = new Set(["__proto__", "prototype", "constructor"]);
+
+function containsUnsafeQueryKey(value, depth = 0, seen = new WeakSet()) {
+  if (!value || typeof value !== "object" || Buffer.isBuffer(value)) return false;
+  if (depth > 32 || seen.has(value)) return true;
+  seen.add(value);
+  for (const [key, child] of Object.entries(value)) {
+    // MongoDB reserves `$` operators and dots for query paths. Reject these
+    // as keys in client input; ordinary string values (including apostrophes)
+    // remain untouched and are safe when used as data.
+    if (key.includes("$") || key.includes(".") || unsafeQueryKeys.has(key)) return true;
+    if (containsUnsafeQueryKey(child, depth + 1, seen)) return true;
+  }
+  return false;
+}
+
+export function preventQueryOperatorInjection(req, res, next) {
+  if (containsUnsafeQueryKey(req.body) || containsUnsafeQueryKey(req.query)) {
+    return res.status(400).json({
+      error: {
+        code: "UNSAFE_QUERY_KEY",
+        message: "Request contains an unsupported field name.",
+      },
+    });
+  }
+  return next();
+}
+
 const attempts = new Map();
 export const rateLimit =
   (max = 30, windowMs = 60000) =>

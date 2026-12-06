@@ -25,7 +25,7 @@ import { verifyJwt } from "./middleware/auth.js";
 import { UserModel } from "./models/index.js";
 import { databaseReady } from "./config/database.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
-import { securityHeaders } from "./middleware/security.js";
+import { preventQueryOperatorInjection, securityHeaders } from "./middleware/security.js";
 const app = express();
 app.disable("x-powered-by");
 // Render sits behind a reverse proxy; use the forwarded client IP for rate limits.
@@ -61,6 +61,7 @@ app.use(
 app.use("/api/subscriptions/webhook", express.raw({ type: "application/json", limit: "1mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
+app.use(preventQueryOperatorInjection);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, "../frontend/public");
