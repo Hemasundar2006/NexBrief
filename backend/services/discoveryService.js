@@ -6,7 +6,7 @@ async function discoverWithAgentReach(query) {
   const { spawn } = await import("node:child_process");
   return new Promise((resolve, reject) => {
     const [command, ...args] = agentReachCommand.trim().split(/\s+/);
-    const searchText = [query.category, query.keywords, query.city, query.state, query.country].filter(Boolean).join(" ");
+    const searchText = [query.category, query.keywords, query.platform, query.contentType, query.postingFrequency, query.serviceNeed, query.city, query.state, query.country].filter(Boolean).join(" ");
     const child = spawn(command, [...args, searchText, "--limit", String(Math.min(50, Math.max(20, query.limit * 2)))], { shell: false, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errorOutput = "";
@@ -47,7 +47,25 @@ export function matchesDiscoveryQuery(business, query) {
 function normalizeBusinesses(source, query) {
   const businesses = (Array.isArray(source) ? source : [])
     .filter((business) => matchesDiscoveryQuery(business, query))
-    .map((business) => ({
+    .map((business) => {
+      const text = [business.name, business.description, business.snippet, business.category, business.websiteUrl, business.url, business.link].filter(Boolean).join(' ').toLowerCase();
+      const videoSignals = [
+        text.includes('youtube') ? 'Active YouTube presence' : '',
+        text.includes('podcast') ? 'Podcast content opportunity' : '',
+        text.includes('instagram') || text.includes('reels') ? 'Short-form content opportunity' : '',
+        query.platform ? `Target platform: ${query.platform}` : '',
+      ].filter(Boolean);
+      const webSignals = [
+        !business.websiteUrl ? 'No website found' : '',
+        Number(business.reviewCount || 0) > 50 ? 'Established public demand' : '',
+        business.category ? `Service match: ${business.category}` : '',
+      ].filter(Boolean);
+      const signals = query.role === 'video-editor' ? videoSignals : webSignals;
+      const suggestedService = query.role === 'video-editor'
+        ? (query.serviceNeed || (text.includes('podcast') ? 'Podcast clips and short-form editing' : 'Short-form video editing'))
+        : (query.serviceNeed || 'Website redesign and conversion improvements');
+      const baseScore = query.role === 'video-editor' ? 58 + signals.length * 9 : 55 + signals.length * 8;
+      return {
       providerId: String(business.providerId || business.id || business.url || business.link || ""),
       name: String(business.name || business.title || "").trim(),
       websiteUrl: business.websiteUrl || business.url || business.link ? String(business.websiteUrl || business.url || business.link) : undefined,
@@ -59,7 +77,12 @@ function normalizeBusinesses(source, query) {
       location: business.location ? String(business.location) : undefined,
       category: business.category ? String(business.category) : "Public web result",
       publicContact: business.publicContact || {},
-    }))
+      role: query.role,
+      suggestedService,
+      opportunitySignals: signals,
+      opportunityScore: Math.min(100, baseScore),
+      scoreReason: signals.length ? signals.join(' · ') : `Matched your ${query.role === 'video-editor' ? 'video editing' : 'web development'} search criteria.`,
+    }; })
     .filter((business) => business.name && business.providerId && isBusinessWebsite(business.websiteUrl));
   return [...new Map(businesses.map((business) => [business.providerId, business])).values()].slice(0, query.limit);
 }

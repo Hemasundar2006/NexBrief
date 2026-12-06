@@ -269,6 +269,9 @@ const DiscoveredBusinessSchema = new Schema(
     openingStatus: { type: String, maxlength: 100 },
     location: { type: String, maxlength: 300 },
     category: { type: String, maxlength: 160 },
+    role: { type: String, enum: ["web-developer", "video-editor"] },
+    suggestedService: { type: String, maxlength: 200 },
+    opportunitySignals: { type: [String], default: [] },
     publicContact: { type: Schema.Types.Mixed, default: {} },
     auditStatus: {
       type: String,
@@ -278,6 +281,15 @@ const DiscoveredBusinessSchema = new Schema(
     opportunityScore: { type: Number, min: 0, max: 100 },
     scoreReason: String,
     crmLeadId: Schema.Types.ObjectId,
+    prospectingStatus: {
+      type: String,
+      enum: ["new", "reviewed", "contacted", "replied", "qualified", "not-fit", "saved"],
+      default: "new",
+      index: true,
+    },
+    lastOutreachAt: Date,
+    nextFollowUpAt: Date,
+    prospectingNote: { type: String, maxlength: 1000 },
   },
   options,
 );
@@ -286,6 +298,7 @@ DiscoveredBusinessSchema.index(
   { unique: true, sparse: true },
 );
 DiscoveredBusinessSchema.index({ workspaceId: 1, opportunityScore: -1 });
+DiscoveredBusinessSchema.index({ workspaceId: 1, prospectingStatus: 1, nextFollowUpAt: 1 });
 const WebsiteAuditSchema = new Schema(
   {
     workspaceId: { type: Schema.Types.ObjectId, required: true, index: true },

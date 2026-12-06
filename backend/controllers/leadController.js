@@ -39,7 +39,7 @@ export async function list(req, res) {
     filter = { workspaceId: req.user.workspaceId, archivedAt: null, ...scopeFilter(req) };
   if (req.query.stage) filter.stage = req.query.stage;
   if (search)
-    filter.$and = [{ $or: ["name", "company", "service", "email"].map((key) => ({
+    filter.$and = [{ $or: ["name", "company", "service", "email", "phone"].map((key) => ({
       [key]: {
         $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         $options: "i",

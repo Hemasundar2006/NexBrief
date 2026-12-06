@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {ArrowRight,Check,MessageSquare,ShieldCheck,Sparkles,WandSparkles} from 'lucide-react';
 import {api} from './api';
 
@@ -7,6 +7,7 @@ export default function AIDraftComposer({leads,selectedLead,setSelectedLead,draf
  const [instruction,setInstruction]=useState('');
  const [phone,setPhone]=useState('');
  const lead=leads.find(item=>String(item.id)===String(selectedLead));
+ useEffect(()=>{setPhone(lead?.phone||'')},[lead?.id,lead?.phone]);
  const generate=async()=>{if(!lead||!canDraft)return;setBusy(true);try{if(previewMode){setDraft(`Hi ${lead.name.split(' ')[0]},\n\nThanks for sharing your ${lead.service.toLowerCase()} needs. ${instruction||'I would be happy to discuss the next step with you.'}\n\nBest,\nNexBrief`);return;}const result=await api('/ai/drafts',{method:'POST',body:JSON.stringify({leadId:lead.id,kind:draftKind,language,customInstruction:instruction})});setDraft(result.data.content);setDrafts(current=>[result.data,...current.filter(item=>item._id!==result.data._id)].slice(0,100));if(result.data.note)setToast(result.data.note);}catch(error){setToast(error.message)}finally{setBusy(false)}};
  const cleanPhone=phone.replace(/\D/g,'');
  const whatsapp=draft&&cleanPhone?`https://wa.me/${cleanPhone}?text=${encodeURIComponent(draft)}`:'';

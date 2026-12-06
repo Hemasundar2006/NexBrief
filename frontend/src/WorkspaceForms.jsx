@@ -34,7 +34,7 @@ export function LeadForm({lead, currency, serviceRole='custom-service', onSave})
       <label>Contact name<input autoFocus name="name" required minLength={2} maxLength={120} defaultValue={lead?.name} placeholder="Taylor Morgan"/></label>
       <label>Company<input name="company" required minLength={2} maxLength={160} defaultValue={lead?.company} placeholder="Company or studio"/></label>
       <label>Email<input name="email" type="email" defaultValue={lead?.email} placeholder="taylor@example.com"/></label>
-      <label>Phone<input name="phone" maxLength={40} defaultValue={lead?.phone} placeholder="Optional"/></label>
+      <label>Mobile number<input name="phone" required maxLength={40} defaultValue={lead?.phone} placeholder="+91 98765 43210"/></label>
       <label>Service<select name="service" required defaultValue={lead?.service||services[0]}>{services.map(service=><option key={service}>{service}</option>)}</select></label>
       <label>How did they find you?<input name="source" maxLength={80} defaultValue={lead?.source} placeholder="Referral, website, Instagram…"/></label>
       <label>Estimated project value<input name="value" type="number" min="0" step="0.01" required defaultValue={lead?.value || 0}/></label>

@@ -16,6 +16,7 @@ import {
   reserveQuota,
 } from "../services/quotaService.js";
 import { audit } from "../services/auditService.js";
+import { aiConfig, chatCompletion } from "../../ai-service/client.js";
 
 const discoverySchema = z.object({
   country: z.string().trim().min(2).max(80),
@@ -23,15 +24,28 @@ const discoverySchema = z.object({
   city: z.string().trim().min(2).max(100),
   category: z.string().trim().min(2).max(120),
   keywords: z.string().trim().max(200).optional(),
+  role: z.enum(["web-developer", "video-editor"]).default("web-developer"),
+  platform: z.string().trim().max(80).optional(),
+  contentType: z.string().trim().max(120).optional(),
+  postingFrequency: z.string().trim().max(80).optional(),
+  serviceNeed: z.string().trim().max(160).optional(),
   limit: z.number().int().min(1).max(100).default(20),
 });
 const auditSchema = z.object({
   businessId: z.string().regex(/^[a-f\d]{24}$/i),
 });
+const prospectingUpdateSchema = z.object({
+  status: z.enum(["new", "reviewed", "contacted", "replied", "qualified", "not-fit"]).optional(),
+  nextFollowUpAt: z.coerce.date().nullable().optional(),
+  note: z.string().trim().max(1000).optional(),
+});
 const outreachSchema = z.object({
   kind: z
-    .enum(["cold-email", "proposal", "follow-up", "linkedin"])
+    .enum(["cold-email", "proposal", "follow-up", "linkedin", "whatsapp"])
     .default("cold-email"),
+  language: z.enum(["english", "telugu", "tenglish"]).default("english"),
+  tone: z.enum(["friendly", "professional", "short"]).default("friendly"),
+  instruction: z.string().trim().max(500).optional(),
 });
 const id = (value) => String(value);
 
@@ -126,18 +140,62 @@ export async function listBusinesses(req, res) {
     if (!/^[a-f\d]{24}$/i.test(req.query.jobId)) return res.status(400).json({ error: { code: "INVALID_JOB_ID" } });
     filter.jobId = req.query.jobId;
   }
-  const [items, total] = await Promise.all([
+  const statuses = ["new", "reviewed", "contacted", "replied", "qualified", "not-fit", "saved"];
+  const conditions = [];
+  if (req.query.status && statuses.includes(String(req.query.status))) {
+    conditions.push(req.query.status === "new"
+      ? { $or: [{ prospectingStatus: "new" }, { prospectingStatus: { $exists: false } }] }
+      : { prospectingStatus: req.query.status });
+  }
+  const search = String(req.query.q || "").trim().slice(0, 100);
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    conditions.push({ $or: ["name", "category", "location", "address", "websiteUrl"].map((key) => ({ [key]: { $regex: escaped, $options: "i" } })) });
+  }
+  if (conditions.length) filter.$and = conditions;
+  const [items, total, groupedStatuses, followUpsDue] = await Promise.all([
     DiscoveredBusinessModel.find(filter)
-      .sort({ opportunityScore: -1, createdAt: -1 })
+      .sort({ createdAt: -1, opportunityScore: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
     DiscoveredBusinessModel.countDocuments(filter),
+    DiscoveredBusinessModel.aggregate([
+      { $match: { workspaceId: req.user.workspaceId } },
+      { $group: { _id: { $ifNull: ["$prospectingStatus", "new"] }, count: { $sum: 1 } } },
+    ]),
+    DiscoveredBusinessModel.countDocuments({
+      workspaceId: req.user.workspaceId,
+      nextFollowUpAt: { $lte: new Date() },
+      prospectingStatus: { $nin: ["not-fit", "saved"] },
+    }),
   ]);
+  const statusCounts = Object.fromEntries(groupedStatuses.map((item) => [item._id, item.count]));
   res.json({
     data: items,
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    statusCounts: { new: statusCounts.new || 0, reviewed: statusCounts.reviewed || 0, contacted: statusCounts.contacted || 0, replied: statusCounts.replied || 0, qualified: statusCounts.qualified || 0, notFit: statusCounts["not-fit"] || 0, saved: statusCounts.saved || 0, followUpsDue },
   });
+}
+export async function updateProspecting(req, res) {
+  if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ error: { code: "INVALID_BUSINESS_ID" } });
+  const value = prospectingUpdateSchema.safeParse(req.body);
+  if (!value.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", details: value.error.flatten() } });
+  const update = {};
+  if (value.data.status) {
+    update.prospectingStatus = value.data.status;
+    if (["contacted", "replied"].includes(value.data.status)) update.lastOutreachAt = new Date();
+  }
+  if (value.data.nextFollowUpAt !== undefined) update.nextFollowUpAt = value.data.nextFollowUpAt;
+  if (value.data.note !== undefined) update.prospectingNote = value.data.note;
+  const business = await DiscoveredBusinessModel.findOneAndUpdate(
+    { _id: req.params.id, workspaceId: req.user.workspaceId },
+    { $set: update },
+    { new: true, runValidators: true },
+  ).lean();
+  if (!business) return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
+  await audit(req, "discovery.prospecting_update", "discovered_business", String(business._id), { status: business.prospectingStatus });
+  res.json({ data: business });
 }
 export async function refreshBusinessContact(req, res) {
   if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ error: { code: "INVALID_BUSINESS_ID" } });
@@ -250,6 +308,13 @@ export async function getAudit(req, res) {
     return res.status(404).json({ error: { code: "AUDIT_NOT_FOUND" } });
   res.json({ data: item });
 }
+export async function getLatestAudit(req, res) {
+  const business = await DiscoveredBusinessModel.findOne({ _id: req.params.id, workspaceId: req.user.workspaceId }).lean();
+  if (!business) return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
+  const item = await WebsiteAuditModel.findOne({ businessId: business._id, workspaceId: req.user.workspaceId }).sort({ createdAt: -1 }).lean();
+  if (!item) return res.status(404).json({ error: { code: "AUDIT_NOT_FOUND" } });
+  res.json({ data: item });
+}
 export async function saveBusiness(req, res) {
   const business = await DiscoveredBusinessModel.findOne({
     _id: req.params.id,
@@ -257,10 +322,12 @@ export async function saveBusiness(req, res) {
   }).lean();
   if (!business)
     return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
-  if (business.crmLeadId)
+  if (business.crmLeadId) {
+    await DiscoveredBusinessModel.updateOne({ _id: business._id, workspaceId: req.user.workspaceId }, { $set: { prospectingStatus: "saved" } });
     return res.json({
       data: { leadId: id(business.crmLeadId), alreadySaved: true },
     });
+  }
   const existing = await LeadModel.findOne({
     workspaceId: req.user.workspaceId,
     $or: [{ website: business.websiteUrl }, { company: business.name }],
@@ -268,7 +335,7 @@ export async function saveBusiness(req, res) {
   if (existing) {
     await DiscoveredBusinessModel.updateOne(
       { _id: business._id },
-      { $set: { crmLeadId: existing._id } },
+      { $set: { crmLeadId: existing._id, prospectingStatus: "saved" } },
     );
     return res.json({ data: { leadId: id(existing._id), alreadySaved: true } });
   }
@@ -280,13 +347,15 @@ export async function saveBusiness(req, res) {
     phone: business.publicContact?.phone,
     website: business.websiteUrl,
     source: `business-discovery:${business.provider}`,
-    service: business.category || "Website improvement",
+    service: business.suggestedService || "Website improvements",
     qualificationScore: business.opportunityScore || 0,
     notes: business.scoreReason,
+    nextAction: business.nextFollowUpAt ? "Follow up with this prospect" : "Qualify this prospect",
+    nextActionAt: business.nextFollowUpAt,
   });
   await DiscoveredBusinessModel.updateOne(
     { _id: business._id },
-    { $set: { crmLeadId: lead._id } },
+    { $set: { crmLeadId: lead._id, prospectingStatus: "saved" } },
   );
   await audit(req, "discovery.save_to_crm", "lead", lead.id, {
     businessId: id(business._id),
@@ -310,7 +379,7 @@ export async function generateOutreach(req, res) {
   })
     .sort({ createdAt: -1 })
     .lean();
-  if (!latestAudit)
+  if (!latestAudit && business.role !== "video-editor")
     return res
       .status(400)
       .json({
@@ -330,17 +399,51 @@ export async function generateOutreach(req, res) {
           upgrade: true,
         },
       });
-  const firstFinding = latestAudit.findings[0];
-  const evidence = latestAudit.findings
+  const evidence = latestAudit?.findings
     .slice(0, 3)
     .map(
       (finding) =>
         `${finding.title}: ${finding.evidence} (${finding.affectedUrl})`,
-    );
-  const content =
-    value.data.kind === "linkedin"
-      ? `Hi, I noticed ${business.name}'s website could benefit from ${firstFinding?.suggestedService || "a few improvements"}. I found: ${firstFinding?.title || "a website opportunity"} — ${firstFinding?.evidence || "verified during a page audit"}. Would it be useful to share a few ideas?`
-      : `Subject: A quick website idea for ${business.name}\n\nHi,\n\nI was looking at ${business.name}'s website and noticed ${firstFinding?.title || "an opportunity to improve the site"}. The audit evidence was: ${firstFinding?.evidence || "a verified website finding"}\n\nI help businesses with ${firstFinding?.suggestedService || "website improvements"}. If useful, I can share a short plan for addressing this.\n\nBest,\n[Your name]`;
+    ) || [];
+  const language = value.data.language === "telugu" ? "natural Telugu script" : value.data.language === "tenglish" ? "Tenglish, Telugu written in English letters with simple English mixed in" : "clear English";
+  const context = {
+    business: business.name,
+    category: business.category,
+    location: business.location || business.address,
+    website: business.websiteUrl,
+    role: business.role,
+    proposedService: business.suggestedService,
+    publicSignals: business.opportunitySignals || [],
+    verifiedWebsiteFindings: evidence,
+    messageType: value.data.kind,
+  };
+  let content;
+  let provider = "evidence-template";
+  if (aiConfig().key) {
+    try {
+      const generated = await chatCompletion({
+      messages: [
+        { role: "system", content: `Write a concise, personal first-contact message for an independent ${business.role === "video-editor" ? "video editor" : "web developer"}. Use ${language}. Tone: ${value.data.tone}. Use only the supplied public facts and verified findings; never invent activity, problems, contact history, or buying intent. Respect the requested message type. Include a clear, low-pressure next step. Additional instruction: ${value.data.instruction || "None"}. Return only the message.` },
+        { role: "user", content: JSON.stringify(context) },
+      ], temperature: 0.45, max_tokens: 450,
+      });
+      content = generated.data.choices?.[0]?.message?.content?.trim();
+      provider = generated.provider;
+    } catch {
+      content = "";
+    }
+  }
+  if (!content) {
+    const evidenceLine = evidence[0] || (business.opportunitySignals || [])[0] || "I came across your public business profile";
+    const service = business.suggestedService || "website improvements";
+    if (value.data.language === "telugu") {
+      content = `నమస్కారం, ${business.name} వారి వెబ్‌సైట్‌ను పరిశీలించాను. ${evidenceLine}. నేను ${service} పనుల్లో సహాయం చేస్తాను. మీకు ఉపయోగపడితే కొన్ని సూచనలు పంపించనా?`;
+    } else if (value.data.language === "tenglish") {
+      content = `Hi, ${business.name} website chusanu. ${evidenceLine}. Nenu ${service} lo help chestanu. Meeku useful aithe, konni ideas share cheyyana?`;
+    } else {
+      content = `Hi, I came across ${business.name}. ${evidenceLine}. I help with ${service}. Would it be useful if I shared a couple of ideas?`;
+    }
+  }
   const draft = await OutreachDraftModel.create({
     workspaceId: req.user.workspaceId,
     businessId: business._id,
@@ -348,7 +451,7 @@ export async function generateOutreach(req, res) {
     kind: value.data.kind,
     content,
     evidence,
-    provider: process.env.OPENAI_API_KEY ? "openai-ready" : "evidence-template",
+    provider,
   });
   await confirmQuota(quota.reservation._id);
   res.status(201).json({ data: draft });

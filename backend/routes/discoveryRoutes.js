@@ -3,11 +3,13 @@ import {
   generateOutreach,
   getAudit,
   getDiscoveryJob,
+  getLatestAudit,
   listBusinesses,
   refreshBusinessContact,
   saveBusiness,
   startAudit,
   startDiscovery,
+  updateProspecting,
   usage,
 } from "../controllers/discoveryController.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
@@ -32,6 +34,11 @@ router.get(
   requirePermission("leads:read"),
   asyncHandler(listBusinesses),
 );
+router.patch(
+  "/businesses/:id/prospecting",
+  requirePermission("leads:write"),
+  asyncHandler(updateProspecting),
+);
 router.post(
   "/businesses/:id/contacts",
   requirePermission("leads:read"),
@@ -43,6 +50,7 @@ router.post(
   requirePermission("leads:read"),
   asyncHandler(startAudit),
 );
+router.get("/businesses/:id/audit/latest", requirePermission("leads:read"), asyncHandler(getLatestAudit));
 router.get(
   "/audits/:id",
   requirePermission("leads:read"),
