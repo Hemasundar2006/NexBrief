@@ -23,6 +23,8 @@ if (rawPath.startsWith('/proposal/')) {
   Page = lazy(() => import("./PricingPage.jsx"));
 } else if (rawPath === "/waitlist") {
   Page = lazy(() => import("./WaitlistPage.jsx"));
+} else if (rawPath === "/feedback") {
+  Page = lazy(() => import("./PaidFeedbackPage.jsx"));
 } else if (rawPath === "/testimonials") {
   Page = lazy(() => import("./TestimonialsPage.jsx"));
 } else if (rawPath === "/founder") {

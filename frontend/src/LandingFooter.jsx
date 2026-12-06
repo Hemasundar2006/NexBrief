@@ -44,7 +44,6 @@ export default function LandingFooter({ includeWaitlist = true }) {
             <a href="/features">Features</a>
             <a href="/how-it-works">How it works</a>
             <a href="/pricing">Pricing</a>
-            <a href="/waitlist">Join the waitlist</a>
           </div>
           <div>
             <b>About NexBrief</b>

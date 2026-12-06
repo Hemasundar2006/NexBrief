@@ -34,7 +34,9 @@ export default function AuthPage({ mode = 'signup' }) {
           })
         : await clientFlowApi.login(form.get('email'), form.get('password'));
       authToken.set(result.data.accessToken);
-      window.location.assign(window.location.hostname.startsWith('app.') ? '/' : 'https://app.nexbrief.in/');
+      const next = new URLSearchParams(window.location.search).get('next');
+      const destination = next === '/feedback' ? '/feedback' : '/';
+      window.location.assign(window.location.hostname.startsWith('app.') || window.location.hostname === 'localhost' ? destination : `https://app.nexbrief.in${destination}`);
     } catch (err) {
       setError(err.message || 'We couldn’t complete that request. Please try again.');
       setBusy(false);

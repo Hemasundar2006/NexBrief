@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { FeedbackModel, UserModel, WaitlistModel } from '../models/index.js';
+import { FeedbackModel, UserModel, WaitlistModel, WorkspaceModel } from '../models/index.js';
+import { effectiveWorkspacePlan } from '../config/plans.js';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errors.js';
 import { rateLimit } from '../middleware/security.js';
@@ -32,6 +33,20 @@ router.post('/feedback', requireAuth, rateLimit(5, 3600000), asyncHandler(async 
   const waitlist = user && await WaitlistModel.findOne({ email: user.email }).select('_id').lean();
   const data = await FeedbackModel.create({ ...parsed.data, email: user.email, userId: req.user.id, waitlistId: waitlist?._id });
   res.status(201).json({ data: { id: data._id, submitted: true } });
+}));
+
+router.post('/feedback/paid', requireAuth, rateLimit(5, 3600000), asyncHandler(async (req, res) => {
+  const parsed = feedbackSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Please answer each feedback question.' } });
+  const [user, workspace] = await Promise.all([
+    UserModel.findById(req.user.id).select('email workspaceId').lean(),
+    WorkspaceModel.findById(req.user.workspaceId).select('plan subscriptionId expiresAt').lean(),
+  ]);
+  if (!user || !workspace || String(user.workspaceId) !== String(workspace._id)) return res.status(404).json({ error: { code: 'ACCOUNT_NOT_FOUND', message: 'Account not found.' } });
+  const plan = effectiveWorkspacePlan(workspace);
+  if (!['pro', 'plus'].includes(plan)) return res.status(403).json({ error: { code: 'PAID_PLAN_REQUIRED', message: 'This feedback form is for active Pro and Plus members.' } });
+  const row = await FeedbackModel.create({ ...parsed.data, email: user.email, userId: user._id, source: 'paid-landing', planAtSubmission: plan });
+  res.status(201).json({ data: { id: row._id, submitted: true } });
 }));
 
 router.get('/admin/waitlist', requireAuth, asyncHandler(async (req, res) => {
