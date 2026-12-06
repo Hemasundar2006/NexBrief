@@ -57,7 +57,7 @@ The Main Admin endpoint exposes registered member account metadata: name, email,
 
 ## Business discovery and audit module
 
-The discovery module is provider-backed. If `BUSINESS_DISCOVERY_PROVIDER_URL` and `BUSINESS_DISCOVERY_PROVIDER_TOKEN` are not configured, the job fails safely and creates no business records. Discovered businesses, audits, quota reservations, usage ledgers, and outreach drafts are isolated by workspace. Discovery and audit jobs are queued and processed asynchronously in the current Node process; a durable queue worker should replace this before production scale.
+Outbound discovery uses the Agent-Reach CLI configured by `AGENT_REACH_COMMAND`. The backend selects a supported search channel, passes the user's niche and location as search terms, and normalizes provider results into workspace-scoped prospect records. Video creator results are not rejected just because the provider omits structured city, platform, or content-format fields. Discovered businesses, audits, quota reservations, usage ledgers, and outreach drafts are isolated by workspace. Discovery and audit jobs are queued and processed asynchronously in the current Node process; a durable queue worker should replace this before production scale.
 
 Website audits only accept HTTPS public websites, reject private/internal network addresses, follow a basic robots.txt disallow check, limit response size, use timeouts, and do not bypass authentication, CAPTCHA, or anti-bot controls.
 
