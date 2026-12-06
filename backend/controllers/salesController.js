@@ -73,6 +73,8 @@ export async function createDraft(req, res) {
     .object({
       leadId: z.string(),
       kind: z.enum(["outreach", "followup", "proposal"]),
+        language: z.enum(["english", "telugu", "tenglish"]).default("english"),
+        customInstruction: z.string().trim().max(500).optional(),
     })
     .safeParse(req.body);
   if (!p.success)
@@ -92,6 +94,7 @@ export async function createDraft(req, res) {
     const result = await generateDraft(
       { ...lead, id: String(lead._id) },
       p.data.kind,
+      { language: p.data.language, customInstruction: p.data.customInstruction },
     );
     const data = await DraftModel.create({
       workspaceId: req.user.workspaceId,
