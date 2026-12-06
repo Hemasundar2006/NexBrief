@@ -31,9 +31,6 @@ const discoverySchema = z.object({
   serviceNeed: z.string().trim().max(160).optional(),
   limit: z.number().int().min(1).max(100).default(20),
 });
-const auditSchema = z.object({
-  businessId: z.string().regex(/^[a-f\d]{24}$/i),
-});
 const prospectingUpdateSchema = z.object({
   status: z.enum(["new", "reviewed", "contacted", "replied", "qualified", "not-fit"]).optional(),
   nextFollowUpAt: z.coerce.date().nullable().optional(),
@@ -262,11 +259,10 @@ async function runAudit(auditRecord, reservationId) {
   }
 }
 export async function startAudit(req, res) {
-  const value = auditSchema.safeParse(req.body);
-  if (!value.success)
-    return res.status(400).json({ error: { code: "VALIDATION_ERROR" } });
+  if (!/^[a-f\d]{24}$/i.test(req.params.id))
+    return res.status(400).json({ error: { code: "INVALID_BUSINESS_ID" } });
   const business = await DiscoveredBusinessModel.findOne({
-    _id: value.data.businessId,
+    _id: req.params.id,
     workspaceId: req.user.workspaceId,
   }).lean();
   if (!business?.websiteUrl)
