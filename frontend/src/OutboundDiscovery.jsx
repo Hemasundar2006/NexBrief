@@ -13,11 +13,11 @@ function safeCsvCell(value) {
 
 function downloadCsv(items, isVideoEditor) {
   const columns = isVideoEditor
-    ? ['Potential client', 'Category', 'Location', 'Platform / content fit', 'Editing service', 'Phone', 'Email', 'Profile / website']
-    : ['Business name', 'Category', 'City / address', 'Phone', 'Email', 'Website', 'Maps link', 'Rating', 'Reviews'];
+    ? ['Potential client', 'Category', 'Location', 'Platform / content fit', 'Editing service', 'Phone', 'Phone source', 'Email', 'Email source', 'Contact form', 'Checked at', 'Profile / website']
+    : ['Business name', 'Category', 'City / address', 'Phone', 'Phone source', 'Email', 'Email source', 'Contact form', 'Checked at', 'Website', 'Maps link', 'Rating', 'Reviews'];
   const rows = items.map(item => isVideoEditor
-    ? [item.name, item.category, item.address || item.location, (item.opportunitySignals || []).join('; '), item.suggestedService, item.publicContact?.phone, item.publicContact?.email, item.websiteUrl]
-    : [item.name, item.category, item.address || item.location, item.publicContact?.phone, item.publicContact?.email, item.websiteUrl, item.googleMapsUrl, item.rating, item.reviewCount]);
+    ? [item.name, item.category, item.address || item.location, (item.opportunitySignals || []).join('; '), item.suggestedService, item.publicContact?.phone, item.publicContact?.phoneSourceUrl, item.publicContact?.email, item.publicContact?.emailSourceUrl, item.publicContact?.contactFormUrl, item.publicContact?.checkedAt, item.websiteUrl]
+    : [item.name, item.category, item.address || item.location, item.publicContact?.phone, item.publicContact?.phoneSourceUrl, item.publicContact?.email, item.publicContact?.emailSourceUrl, item.publicContact?.contactFormUrl, item.publicContact?.checkedAt, item.websiteUrl, item.googleMapsUrl, item.rating, item.reviewCount]);
   const csv = '\uFEFF' + [columns, ...rows].map(row => row.map(safeCsvCell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
@@ -41,6 +41,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
   const isVideoEditor = serviceRole === 'video-editor';
   const [form, setForm] = useState(initialSearch);
   const [items, setItems] = useState([]);
+  const [contactFilter, setContactFilter] = useState('all');
   const [selected, setSelected] = useState({});
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -50,8 +51,8 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
 
-  const refresh = async (jobId = activeJobId, nextPage = page) => {
-    const response = await clientFlowApi.discoveredBusinesses(jobId, nextPage, 50);
+  const refresh = async (jobId = activeJobId, nextPage = page, contact = contactFilter) => {
+    const response = await clientFlowApi.discoveredBusinesses(jobId, nextPage, 50, '', '', contact);
     const savedInBatch = savedIdsForSearch(jobId);
     const rows = (response?.data || []).filter(item => !savedInBatch.has(item._id));
     setItems(rows);
@@ -63,7 +64,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
   useEffect(() => {
     if (sessionStorage.getItem('nexbrief_discovery_results_cleared') === 'true') return;
     refresh(activeJobId, 1).catch(() => setItems([]));
-  }, []);
+  }, [contactFilter]);
 
   const updateSearch = event => setForm(current => ({ ...current, [event.target.name]: event.target.value }));
 
@@ -256,6 +257,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           </div>
         </div>
 
+        <label className="nb-contact-filter">Contact method <select value={contactFilter} onChange={event=>{setContactFilter(event.target.value);setPage(1);}}><option value="all">All prospects</option><option value="email">Has email</option><option value="phone">Has phone</option><option value="form">Has contact form</option><option value="none">No public contact</option></select></label>
         {items.length > 0 && (
           <label className="nb-select-visible">
             <input type="checkbox" checked={allVisibleSelected} onChange={selectVisible} />
@@ -281,11 +283,13 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
                 </div>
 
                 <div className="nb-prospect-details">
-                  {item.publicContact?.phone && <a href={`tel:${item.publicContact.phone}`}><span>Phone</span>{item.publicContact.phone}</a>}
-                  {item.publicContact?.email && <a href={`mailto:${item.publicContact.email}`}><span>Email</span>{item.publicContact.email}</a>}
+                  {item.publicContact?.phone && <a href={`tel:${item.publicContact.phone}`}><span>Phone</span>{item.publicContact.phone}</a>}{item.publicContact?.phoneSourceUrl && <a className="nb-contact-source" href={item.publicContact.phoneSourceUrl} target="_blank" rel="noopener noreferrer">Phone source <ExternalLink size={12}/></a>}
+                  {item.publicContact?.email && <a href={`mailto:${item.publicContact.email}`}><span>Email</span>{item.publicContact.email}</a>}{item.publicContact?.emailSourceUrl && <a className="nb-contact-source" href={item.publicContact.emailSourceUrl} target="_blank" rel="noopener noreferrer">Email source <ExternalLink size={12}/></a>}
+                  {item.publicContact?.contactFormUrl && <a href={item.publicContact.contactFormUrl} target="_blank" rel="noopener noreferrer"><span>Form</span>Open contact form <ExternalLink size={12}/></a>}
+                  {item.publicContact?.checkedAt && <small className="nb-contact-checked">Contact checked {new Date(item.publicContact.checkedAt).toLocaleDateString()}</small>}
                   {item.address && <p className="nb-prospect-address">{item.address}</p>}
                   {item.rating != null && <small className="nb-prospect-rating">Rating {item.rating}{item.reviewCount != null ? ` · ${item.reviewCount} reviews` : ''}</small>}
-                  {!item.publicContact?.phone && !item.publicContact?.email && <p className="nb-prospect-no-contact">No public phone or email listed.</p>}
+                  {!item.publicContact?.phone && !item.publicContact?.email && !item.publicContact?.contactFormUrl && <p className="nb-prospect-no-contact">No public contact found.</p>}
                 </div>
 
                 <div className="nb-prospect-buttons">
@@ -300,7 +304,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           {!items.length && (
             <div className="nb-prospect-empty">
               <span><MapPinned size={22} /></span>
-              <strong>{job?.status === 'completed' ? isVideoEditor ? 'No potential editing clients found' : 'No businesses found' : 'Start with a location and type'}</strong>
+              <strong>{job?.status === 'completed' ? isVideoEditor ? 'No potential editing clients found' : 'No businesses match this filter' : 'Start with a location and type'}</strong>
               <p>{job?.status === 'completed' ? isVideoEditor ? 'Try a different client niche or a wider area. Video editors and editing agencies are excluded from these results.' : 'Try a nearby area, platform, or a different business type.' : 'Review results, select the prospects you want, and save them together.'}</p>
             </div>
           )}

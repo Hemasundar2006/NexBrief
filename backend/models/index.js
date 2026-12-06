@@ -82,6 +82,8 @@ const LeadSchema = new Schema(
     phone: { type: String, trim: true, maxlength: 40 },
     website: { type: String, trim: true, maxlength: 500 },
     source: { type: String, trim: true, maxlength: 80 },
+    outboundStatus: { type: String, enum: ["saved", "contacted", "replied", "qualified", "not-fit"] },
+    outboundLastContactAt: Date,
     service: { type: String, required: true, trim: true, maxlength: 160 },
     value: { type: Number, default: 0, min: 0 },
     currency: { type: String, default: "USD", maxlength: 3 },

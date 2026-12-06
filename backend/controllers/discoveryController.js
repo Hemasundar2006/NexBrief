@@ -158,6 +158,11 @@ export async function listBusinesses(req, res) {
   }
   const statuses = ["new", "reviewed", "contacted", "replied", "qualified", "not-fit", "saved"];
   const conditions = [];
+  const contact = String(req.query.contact || 'all');
+  if (contact === 'email') conditions.push({ 'publicContact.email': { $exists: true, $nin: ['', null] } });
+  if (contact === 'phone') conditions.push({ 'publicContact.phone': { $exists: true, $nin: ['', null] } });
+  if (contact === 'form') conditions.push({ 'publicContact.contactFormUrl': { $exists: true, $nin: ['', null] } });
+  if (contact === 'none') conditions.push({ $and: ['email', 'phone', 'contactFormUrl'].map(key => ({ $or: [{ [`publicContact.${key}`]: { $exists: false } }, { [`publicContact.${key}`]: { $in: ['', null] } }] })) });
   if (req.query.status && statuses.includes(String(req.query.status))) {
     conditions.push(req.query.status === "new"
       ? { $or: [{ prospectingStatus: "new" }, { prospectingStatus: { $exists: false } }] }
@@ -364,9 +369,11 @@ export async function saveBusiness(req, res) {
     phone: business.publicContact?.phone,
     website: business.websiteUrl,
     source: `business-discovery:${business.provider}`,
+    outboundStatus: 'saved',
     service: business.suggestedService || "Website improvements",
     qualificationScore: business.opportunityScore || 0,
-    notes: business.scoreReason,
+    notes: [business.scoreReason, business.publicContact?.emailSourceUrl && `Email source: ${business.publicContact.emailSourceUrl}`, business.publicContact?.phoneSourceUrl && `Phone source: ${business.publicContact.phoneSourceUrl}`, business.publicContact?.contactFormUrl && `Contact form: ${business.publicContact.contactFormUrl}`].filter(Boolean).join('\n'),
+    customFields: { outboundContact: business.publicContact || {} },
     nextAction: business.nextFollowUpAt ? "Follow up with this prospect" : "Qualify this prospect",
     nextActionAt: business.nextFollowUpAt,
   });

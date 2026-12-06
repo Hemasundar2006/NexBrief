@@ -10,6 +10,8 @@ import privacyRoutes from "./routes/privacyRoutes.js";
 import waitlistRoutes from "./routes/waitlistRoutes.js";
 import discoveryRoutes from "./routes/discoveryRoutes.js";
 import platformRoutes from "./routes/platformRoutes.js";
+import publicStatsRoutes from "./routes/publicStatsRoutes.js";
+import outboundQueueRoutes from "./routes/outboundQueueRoutes.js";
 import journeyRoutes from "./routes/journeyRoutes.js";
 import workflowRoutes from './routes/workflowRoutes.js';
 import portalRoutes from './routes/portalRoutes.js';
@@ -182,6 +184,7 @@ app.use("/api", async (req, res, next) => {
   if (
     req.path === "/health" ||
     req.path === "/status" ||
+    req.path === "/public/stats" ||
     req.path.startsWith("/platform") ||
     req.path.startsWith("/auth") ||
     req.path === "/waitlist" ||
@@ -210,6 +213,7 @@ app.use("/api", async (req, res, next) => {
   });
 });
 app.use("/api/auth", authRoutes);
+app.use("/api", publicStatsRoutes);
 app.use("/api/platform", platformRoutes);
 // Public waitlist routes must be registered before any catch-all /api router
 // that installs requireAuth with router.use(). Admin and feedback routes still
@@ -230,6 +234,7 @@ app.use('/api/invoices',invoiceRoutes);
 app.use("/api", salesRoutes);
 app.use("/api/privacy", privacyRoutes);
 app.use("/api/growth", discoveryRoutes);
+app.use("/api/growth/outbound", outboundQueueRoutes);
 
 app.use((req, res, next) => {
   if (req.method !== "GET" || req.path.startsWith("/api/")) return next();

@@ -94,15 +94,27 @@ export async function findPublicContact(websiteUrl) {
   let url;
   try { url = siteUrl(websiteUrl); } catch { return {}; }
   try {
-    const html = await readPage(url);
-    const contact = extractPublicContact(html);
-    if (contact.email && contact.phone) return contact;
-    const href = [...html.matchAll(/href=["']([^"']+)["']/gi)]
-      .map((match) => match[1]).find((path) => /(^|\/)contact(?:-us)?\/?(?:[?#]|$)/i.test(path));
-    const contactUrl = new URL(href || "/contact", url);
-    if (contactUrl.hostname !== url.hostname || contactUrl.protocol !== "https:") return contact;
-    try { return { ...contact, ...extractPublicContact(await readPage(contactUrl)) }; }
-    catch { return contact; }
+    const home = await readPage(url);
+    const candidates = [...home.matchAll(/href=["']([^"']+)["']/gi)]
+      .map(match => match[1]).filter(path => /(?:contact|about|reach-us|get-in-touch)/i.test(path));
+    const pages = [url];
+    for (const path of [...candidates, "/contact", "/about"]) {
+      try {
+        const next = new URL(path, url);
+        if (next.origin === url.origin && !pages.some(page => page.pathname === next.pathname) && pages.length < 4) pages.push(next);
+      } catch { /* Ignore malformed links. */ }
+    }
+    const contact = { checkedAt: new Date().toISOString() };
+    for (const page of pages) {
+      let html;
+      try { html = page === url ? home : await readPage(page); } catch { continue; }
+      const found = extractPublicContact(html);
+      if (!contact.email && found.email) { contact.email = found.email; contact.emailSourceUrl = page.toString(); }
+      if (!contact.phone && found.phone) { contact.phone = found.phone; contact.phoneSourceUrl = page.toString(); }
+      if (!contact.contactFormUrl && /<form\b/i.test(html) && (/<textarea\b/i.test(html) || (/(?:contact|enquiry|inquiry|get-in-touch)/i.test(page.pathname) && /type=["']email["']/i.test(html)))) contact.contactFormUrl = page.toString();
+      if (contact.email && contact.phone && contact.contactFormUrl) break;
+    }
+    return contact;
   } catch { return {}; }
 }
 
