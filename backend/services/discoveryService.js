@@ -33,22 +33,43 @@ const categoryAliases = {
   restaurant: ["cafe", "eatery"], cafe: ["restaurant"],
 };
 const cityAliases = { bangalore: ["bengaluru", "banglore"], bengaluru: ["bangalore", "banglore"], banglore: ["bangalore", "bengaluru"] };
+const creatorProfileHosts = new Set(["youtube.com", "youtu.be", "instagram.com", "tiktok.com", "linkedin.com", "facebook.com", "vimeo.com"]);
+
+function isPublicCreatorProfile(input) {
+  try {
+    const url = new URL(input);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    return url.protocol === "https:" && url.pathname.length > 1 && [...creatorProfileHosts].some(domain => host === domain || host.endsWith(`.${domain}`));
+  } catch { return false; }
+}
 
 export function matchesDiscoveryQuery(business, query) {
-  const text = [business.name, business.title, business.description, business.snippet, business.location, business.category, business.websiteUrl, business.url, business.link]
+  const text = [business.name, business.title, business.description, business.snippet, business.location, business.category, business.websiteUrl, business.profileUrl, business.channelUrl, business.socialUrl, business.url, business.link]
     .filter(Boolean).join(" ").toLowerCase();
   const categoryWords = query.category.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2 && !["the", "and", "near", "services", "service", "clinic", "clinics", "center", "centre"].includes(word));
   const categoryMatch = categoryWords.length === 0 || categoryWords.some((word) => [word, word.replace(/s$/, ""), ...(categoryAliases[word] || [])].some((term) => text.includes(term)));
   const city = String(query.city || "").trim().toLowerCase();
   const cityMatch = !city || [city, ...(cityAliases[city] || [])].some((term) => text.includes(term));
-  return categoryMatch && cityMatch;
+  const platformAliases = { youtube: ["youtube", "youtu.be"], instagram: ["instagram"], tiktok: ["tiktok"], linkedin: ["linkedin"] };
+  const platform = String(query.platform || "").trim().toLowerCase();
+  const platformMatch = query.role !== "video-editor" || !platform || (platformAliases[platform] || [platform]).some(term => text.includes(term));
+  const format = String(query.contentType || "").trim().toLowerCase();
+  const contentAliases = {
+    "reels and shorts": ["reels", "shorts", "short-form", "short form"],
+    "podcast clips": ["podcast", "podcasting"],
+    "long-form video": ["long-form", "long form", "youtube"],
+    "product videos": ["product video", "product demo", "product videos"],
+  };
+  const contentMatch = query.role !== "video-editor" || !format || (contentAliases[format] || [format]).some(term => text.includes(term));
+  return categoryMatch && cityMatch && platformMatch && contentMatch;
 }
 
 function normalizeBusinesses(source, query) {
   const businesses = (Array.isArray(source) ? source : [])
     .filter((business) => matchesDiscoveryQuery(business, query))
     .map((business) => {
-      const text = [business.name, business.description, business.snippet, business.category, business.websiteUrl, business.url, business.link].filter(Boolean).join(' ').toLowerCase();
+      const profileUrl = business.websiteUrl || business.profileUrl || business.channelUrl || business.socialUrl || business.url || business.link;
+      const text = [business.name, business.description, business.snippet, business.category, profileUrl].filter(Boolean).join(' ').toLowerCase();
       const videoSignals = [
         text.includes('youtube') ? 'Active YouTube presence' : '',
         text.includes('podcast') ? 'Podcast content opportunity' : '',
@@ -65,10 +86,18 @@ function normalizeBusinesses(source, query) {
         ? (query.serviceNeed || (text.includes('podcast') ? 'Podcast clips and short-form editing' : 'Short-form video editing'))
         : (query.serviceNeed || 'Website redesign and conversion improvements');
       const baseScore = query.role === 'video-editor' ? 58 + signals.length * 9 : 55 + signals.length * 8;
+      const sourceContact = business.publicContact || {};
+      const emailCandidate = String(sourceContact.email || business.email || business.contactEmail || '').trim();
+      const phoneCandidate = String(sourceContact.phone || business.phone || business.contactPhone || '').trim();
+      const publicContact = {
+        ...( /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCandidate) ? { email: emailCandidate } : {} ),
+        ...( /^[+\d][\d\s().-]{6,24}$/.test(phoneCandidate) && phoneCandidate.replace(/\D/g, '').length >= 7 ? { phone: phoneCandidate } : {} ),
+      };
+      if (query.role === 'video-editor' && query.contentType && text.includes(String(query.contentType).toLowerCase().split(' ')[0])) videoSignals.push(`Content fit: ${query.contentType}`);
       return {
-      providerId: String(business.providerId || business.id || business.url || business.link || ""),
+      providerId: String(business.providerId || business.id || profileUrl || ""),
       name: String(business.name || business.title || "").trim(),
-      websiteUrl: business.websiteUrl || business.url || business.link ? String(business.websiteUrl || business.url || business.link) : undefined,
+      websiteUrl: profileUrl ? String(profileUrl) : undefined,
       googleMapsUrl: /^https:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps\/|maps\.google\.[a-z.]+\/)/i.test(String(business.googleMapsUrl || business.mapsUrl || "")) ? String(business.googleMapsUrl || business.mapsUrl) : undefined,
       rating: business.rating != null && Number.isFinite(Number(business.rating)) && Number(business.rating) >= 0 && Number(business.rating) <= 5 ? Number(business.rating) : undefined,
       reviewCount: business.reviewCount != null && Number.isInteger(Number(business.reviewCount)) && Number(business.reviewCount) >= 0 ? Number(business.reviewCount) : undefined,
@@ -76,14 +105,14 @@ function normalizeBusinesses(source, query) {
       openingStatus: business.openingStatus ? String(business.openingStatus) : undefined,
       location: business.location ? String(business.location) : undefined,
       category: business.category ? String(business.category) : "Public web result",
-      publicContact: business.publicContact || {},
+      publicContact,
       role: query.role,
       suggestedService,
       opportunitySignals: signals,
       opportunityScore: Math.min(100, baseScore),
       scoreReason: signals.length ? signals.join(' · ') : `Matched your ${query.role === 'video-editor' ? 'video editing' : 'web development'} search criteria.`,
     }; })
-    .filter((business) => business.name && business.providerId && isBusinessWebsite(business.websiteUrl));
+    .filter((business) => business.name && business.providerId && (isBusinessWebsite(business.websiteUrl) || (query.role === 'video-editor' && isPublicCreatorProfile(business.websiteUrl))));
   return [...new Map(businesses.map((business) => [business.providerId, business])).values()].slice(0, query.limit);
 }
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Download, ExternalLink, Globe2, LoaderCircle, MapPinned, Save, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Download, ExternalLink, Film, Globe2, LoaderCircle, MapPinned, Save, Search, ShieldCheck } from 'lucide-react';
 import { clientFlowApi } from './api';
 import './outbound.css';
 
-const initialSearch = { country: 'India', state: '', city: '', category: '', serviceNeed: '' };
+const initialSearch = { country: 'India', state: '', city: '', category: '', serviceNeed: '', platform: '', contentType: '' };
 
 function safeCsvCell(value) {
   const text = String(value ?? '');
@@ -11,14 +11,18 @@ function safeCsvCell(value) {
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
-function downloadCsv(items) {
-  const columns = ['Business name', 'Category', 'City / address', 'Phone', 'Email', 'Website', 'Maps link', 'Rating', 'Reviews'];
-  const rows = items.map(item => [item.name, item.category, item.address || item.location, item.publicContact?.phone, item.publicContact?.email, item.websiteUrl, item.googleMapsUrl, item.rating, item.reviewCount]);
+function downloadCsv(items, isVideoEditor) {
+  const columns = isVideoEditor
+    ? ['Creator / business', 'Category', 'Location', 'Platform / content fit', 'Editing service', 'Phone', 'Email', 'Profile / website']
+    : ['Business name', 'Category', 'City / address', 'Phone', 'Email', 'Website', 'Maps link', 'Rating', 'Reviews'];
+  const rows = items.map(item => isVideoEditor
+    ? [item.name, item.category, item.address || item.location, (item.opportunitySignals || []).join('; '), item.suggestedService, item.publicContact?.phone, item.publicContact?.email, item.websiteUrl]
+    : [item.name, item.category, item.address || item.location, item.publicContact?.phone, item.publicContact?.email, item.websiteUrl, item.googleMapsUrl, item.rating, item.reviewCount]);
   const csv = '\uFEFF' + [columns, ...rows].map(row => row.map(safeCsvCell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'nexbrief-prospects.csv';
+  link.download = isVideoEditor ? 'nexbrief-video-prospects.csv' : 'nexbrief-prospects.csv';
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -34,7 +38,7 @@ function savedIdsForSearch(jobId) {
 }
 
 export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web-developer' }) {
-  const isWebDeveloper = serviceRole === 'web-developer';
+  const isVideoEditor = serviceRole === 'video-editor';
   const [form, setForm] = useState(initialSearch);
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState({});
@@ -89,7 +93,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
       if (current.data.status === 'completed') {
         await refresh(jobId, 1);
         const foundCount = current.data.resultCount || 0;
-        onToast(`${foundCount} businesses found. ${foundCount} discovery credits used.`);
+        onToast(`${foundCount} ${isVideoEditor ? 'creator prospects' : 'businesses'} found. ${foundCount} discovery credits used.`);
       } else {
         onError(current.data.errorMessage || 'The search is taking longer than expected. Try again shortly.');
       }
@@ -154,8 +158,8 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         onError('Search for businesses before downloading a CSV.');
         return;
       }
-      downloadCsv(all);
-      onToast(`Downloaded ${all.length} businesses as CSV.`);
+      downloadCsv(all, isVideoEditor);
+      onToast(`Downloaded ${all.length} prospects as CSV.`);
     } catch (error) {
       onError(error.message);
     } finally {
@@ -180,16 +184,6 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
     onToast('This search was cleared from Outbound. Saved leads remain in Leads.');
   };
 
-  if (!isWebDeveloper) {
-    return (
-      <section className="nb-outbound-coming">
-        <span className="ws-eyebrow">VIDEO EDITOR OUTBOUND</span>
-        <h2>Video-specific prospecting is coming next.</h2>
-        <p>This web-development search stays separate from the video-editor workflow.</p>
-      </section>
-    );
-  }
-
   const availableItems = items.filter(item => !item.crmLeadId);
   const selectedCount = items.filter(item => selected[item._id] && !item.crmLeadId).length;
   const allVisibleSelected = availableItems.length > 0 && availableItems.every(item => selected[item._id]);
@@ -200,16 +194,16 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         <div className="ws-discovery-search-glow" aria-live="polite">
           <div className="ws-discovery-dot-field" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <i key={index} />)}</div>
           <div className="ws-discovery-search-orb"><LoaderCircle size={22} className="ws-spin" /></div>
-          <strong>Finding businesses</strong>
-          <span>Searching public business listings for your location…</span>
+          <strong>{isVideoEditor ? 'Finding creator prospects' : 'Finding businesses'}</strong>
+          <span>{isVideoEditor ? 'Searching public creator and business profiles for your location…' : 'Searching public business listings for your location…'}</span>
         </div>
       )}
 
       <header className="nb-outbound-hero">
         <div>
-          <span className="nb-outbound-kicker"><MapPinned size={15} /> OUTBOUND · WEB DEVELOPMENT</span>
-          <h2>Find businesses to work with.</h2>
-          <p>Search a location, check the contact details, and save only the businesses you want to follow up with.</p>
+          <span className="nb-outbound-kicker">{isVideoEditor ? <Film size={15} /> : <MapPinned size={15} />} OUTBOUND · {isVideoEditor ? 'VIDEO EDITING' : 'WEB DEVELOPMENT'}</span>
+          <h2>{isVideoEditor ? 'Find creators who may need editing help.' : 'Find businesses to work with.'}</h2>
+          <p>{isVideoEditor ? 'Find public creator profiles by location and platform, review the fit, then save only the people you want to contact.' : 'Search a location, check the contact details, and save only the businesses you want to follow up with.'}</p>
         </div>
         <span className="nb-outbound-trust"><ShieldCheck size={15} /> Public business information</span>
       </header>
@@ -218,12 +212,16 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         <div className="nb-search-grid">
           <label>Country<input name="country" value={form.country} onChange={updateSearch} required /></label>
           <label>State <span>Optional</span><input name="state" value={form.state} onChange={updateSearch} placeholder="Andhra Pradesh" /></label>
-          <label>City or area<input name="city" value={form.city} onChange={updateSearch} placeholder="e.g. Ongole" minLength={2} required /></label>
-          <label>Business type<input name="category" value={form.category} onChange={updateSearch} placeholder="e.g. dental clinics" required /></label>
-          <label className="nb-search-service">Service you offer <span>Optional</span><input name="serviceNeed" value={form.serviceNeed} onChange={updateSearch} placeholder="e.g. website redesign" /></label>
+          <label>City or area<input name="city" value={form.city} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. Hyderabad' : 'e.g. Ongole'} minLength={2} required /></label>
+          <label>{isVideoEditor ? 'Creator or business type' : 'Business type'}<input name="category" value={form.category} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. podcasters, coaches, realtors' : 'e.g. dental clinics'} required /></label>
+          {isVideoEditor && <>
+            <label>Platform<select name="platform" value={form.platform} onChange={updateSearch}><option value="">Any platform</option><option>YouTube</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option></select></label>
+            <label>Content type<select name="contentType" value={form.contentType} onChange={updateSearch}><option value="">Any video content</option><option>Reels and Shorts</option><option>Podcast clips</option><option>Long-form video</option><option>Product videos</option></select></label>
+          </>}
+          <label className="nb-search-service">{isVideoEditor ? 'Editing service to offer' : 'Service you offer'} <span>Optional</span><input name="serviceNeed" value={form.serviceNeed} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. podcast clips and captions' : 'e.g. website redesign'} /></label>
           <button className="ws-button ws-primary nb-search-submit" disabled={busy}>
             {busy ? <LoaderCircle size={16} className="ws-spin" /> : <Search size={16} />}
-            {busy ? 'Searching…' : 'Find businesses'}
+            {busy ? 'Searching…' : isVideoEditor ? 'Find creators' : 'Find businesses'}
             {!busy && <ArrowRight size={15} />}
           </button>
         </div>
@@ -231,7 +229,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
 
       {job?.status === 'completed' && (
         <p className="nb-search-result-count" role="status">
-          <Check size={15} /> {job.resultCount || 0} businesses found · {job.resultCount || 0} discovery credits counted
+          <Check size={15} /> {job.resultCount || 0} {isVideoEditor ? 'creator prospects' : 'businesses'} found · {job.resultCount || 0} discovery credits counted
         </p>
       )}
       {job?.status === 'failed' && <div className="ws-discovery-job failed" role="status">{job.errorMessage || 'Search did not finish. Please try again.'}</div>}
@@ -241,7 +239,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           <div className="nb-prospect-title">
             <span className="ws-eyebrow">SEARCH RESULTS · {pagination.total || items.length}</span>
             <h3 id="nb-prospect-heading">Choose who to save</h3>
-            <p>Review phone, email, and website. Saved businesses move to Leads and clear from this search.</p>
+            <p>{isVideoEditor ? 'Review the public profile and contact details. Saved prospects move to Leads for one-by-one outreach.' : 'Review phone, email, and website. Saved businesses move to Leads and clear from this search.'}</p>
           </div>
           <div className="nb-prospect-actions">
             {(items.length > 0 || job?.status === 'completed') && (
@@ -274,7 +272,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
                   <input type="checkbox" checked={alreadySaved || Boolean(selected[item._id])} disabled={alreadySaved || saving} onChange={() => toggleSelected(item._id)} />
                 </label>
                 <div className="nb-prospect-card-top">
-                  <span className="nb-prospect-icon"><Globe2 size={18} /></span>
+                  <span className="nb-prospect-icon">{isVideoEditor ? <Film size={18} /> : <Globe2 size={18} />}</span>
                   <div className="nb-prospect-identity">
                     <h4>{item.name}</h4>
                     <p>{[item.category, item.location || item.address].filter(Boolean).join(' · ') || 'Public business listing'}</p>
@@ -291,7 +289,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
                 </div>
 
                 <div className="nb-prospect-buttons">
-                  {item.websiteUrl && <a className="ws-button ws-secondary" href={item.websiteUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />Open website</a>}
+                  {item.websiteUrl && <a className="ws-button ws-secondary" href={item.websiteUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />{isVideoEditor ? 'Open profile' : 'Open website'}</a>}
                   {item.googleMapsUrl && <a className="ws-button ws-secondary" href={item.googleMapsUrl} target="_blank" rel="noopener noreferrer"><MapPinned size={14} />Open map</a>}
                   {alreadySaved && <span className="nb-prospect-saved-note"><Check size={14} />Saved to Leads</span>}
                 </div>
@@ -302,8 +300,8 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
           {!items.length && (
             <div className="nb-prospect-empty">
               <span><MapPinned size={22} /></span>
-              <strong>{job?.status === 'completed' ? 'No businesses found' : 'Start with a location and business type'}</strong>
-              <p>{job?.status === 'completed' ? 'Try a nearby area or a different business type.' : 'Your search results will appear here. You can review them, select the ones you want, and save them together.'}</p>
+              <strong>{job?.status === 'completed' ? isVideoEditor ? 'No creator prospects found' : 'No businesses found' : 'Start with a location and type'}</strong>
+              <p>{job?.status === 'completed' ? 'Try a nearby area, platform, or a different creator type.' : 'Review results, select the prospects you want, and save them together.'}</p>
             </div>
           )}
         </div>
@@ -317,7 +315,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         )}
       </section>
 
-      <p className="nb-outbound-footnote"><ShieldCheck size={14} />Review public business details before contacting anyone. CSV export includes search results; saving selected businesses puts them in your Leads page for one-by-one follow-up.</p>
+      <p className="nb-outbound-footnote"><ShieldCheck size={14} />Review public {isVideoEditor ? 'creator or business profile' : 'business'} details before contacting anyone. CSV export includes search results; saving selected prospects puts them in Leads for one-by-one follow-up.</p>
     </section>
   );
 }

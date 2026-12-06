@@ -96,6 +96,11 @@ export async function startDiscovery(req, res) {
     return res.status(400).json({
       error: { code: "VALIDATION_ERROR", details: value.error.flatten() },
     });
+  const accountRole = req.user.serviceRole;
+  if (!["web-developer", "video-editor"].includes(accountRole))
+    return res.status(403).json({ error: { code: "OUTBOUND_ROLE_UNSUPPORTED", message: "Outbound discovery is available for web developers and video editors." } });
+  if (value.data.role !== accountRole)
+    return res.status(403).json({ error: { code: "OUTBOUND_ROLE_MISMATCH", message: "Searches must match your account’s service type." } });
   const usage = await getUsage(req.user.workspaceId);
   const remaining = usage.data.discoveries?.remaining;
   const requestedCount = remaining == null
@@ -332,6 +337,8 @@ export async function saveBusiness(req, res) {
   }).lean();
   if (!business)
     return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
+  if (business.role !== req.user.serviceRole)
+    return res.status(403).json({ error: { code: "OUTBOUND_ROLE_MISMATCH", message: "This prospect belongs to a different service workflow." } });
   if (business.crmLeadId) {
     await DiscoveredBusinessModel.updateOne({ _id: business._id, workspaceId: req.user.workspaceId }, { $set: { prospectingStatus: "saved" } });
     return res.json({
@@ -382,6 +389,8 @@ export async function generateOutreach(req, res) {
   }).lean();
   if (!business)
     return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
+  if (business.role !== req.user.serviceRole)
+    return res.status(403).json({ error: { code: "OUTBOUND_ROLE_MISMATCH", message: "This prospect belongs to a different service workflow." } });
   const latestAudit = await WebsiteAuditModel.findOne({
     businessId: business._id,
     workspaceId: req.user.workspaceId,
@@ -445,8 +454,15 @@ export async function generateOutreach(req, res) {
   }
   if (!content) {
     const evidenceLine = evidence[0] || (business.opportunitySignals || [])[0] || "I came across your public business profile";
-    const service = business.suggestedService || "website improvements";
-    if (value.data.language === "telugu") {
+    const isVideo = business.role === "video-editor";
+    const service = business.suggestedService || (isVideo ? "video editing" : "website improvements");
+    if (isVideo && value.data.language === "telugu") {
+      content = `నమస్కారం ${business.name}, నేను ${service} పనులు చేస్తాను. మీ కంటెంట్‌కు ఎడిటింగ్ సహాయం అవసరమైతే మాట్లాడుకుందాం. కొన్ని నమూనాలు పంపనా?`;
+    } else if (isVideo && value.data.language === "tenglish") {
+      content = `Hi ${business.name}, nenu ${service} chestanu. Mee content ki editing support kavali ante matladukundam. Konni samples share cheyyana?`;
+    } else if (isVideo) {
+      content = `Hi ${business.name}, I help with ${service}. If editing support would be useful for your content, I’d be happy to share a few samples. Would you be open to that?`;
+    } else if (value.data.language === "telugu") {
       content = `నమస్కారం, ${business.name} వారి వెబ్‌సైట్‌ను పరిశీలించాను. ${evidenceLine}. నేను ${service} పనుల్లో సహాయం చేస్తాను. మీకు ఉపయోగపడితే కొన్ని సూచనలు పంపించనా?`;
     } else if (value.data.language === "tenglish") {
       content = `Hi, ${business.name} website chusanu. ${evidenceLine}. Nenu ${service} lo help chestanu. Meeku useful aithe, konni ideas share cheyyana?`;

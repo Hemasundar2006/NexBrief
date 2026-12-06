@@ -94,7 +94,7 @@ export async function createDraft(req, res) {
     const result = await generateDraft(
       { ...lead, id: String(lead._id) },
       p.data.kind,
-      { language: p.data.language, customInstruction: p.data.customInstruction },
+      { language: p.data.language, customInstruction: p.data.customInstruction, serviceRole: req.user.serviceRole },
     );
     const data = await DraftModel.create({
       workspaceId: req.user.workspaceId,
