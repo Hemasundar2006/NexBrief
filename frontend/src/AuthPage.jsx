@@ -68,7 +68,6 @@ export default function AuthPage({ mode = 'signup' }) {
         {signup && <div className="auth-consents"><label><input type="checkbox" name="serviceConsent" required/><span>I agree to the <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</span></label><label><input type="checkbox" name="aiConsent"/><span>Let AI help write client messages. You can review every message before sending. (Optional)</span></label></div>}
 <div className="auth-trust-badges">
   <span>🔓 Your data, always yours — one-click export</span>
-  <span>🛡️ 60-day money-back guarantee</span>
   <span>🔐 Secure payments</span>
 </div>
         {error && <p className="auth-error" role="alert">{error}</p>}

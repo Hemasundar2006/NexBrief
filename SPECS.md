@@ -41,27 +41,7 @@ Each spec has:
 
 ---
 
-### 1.2 60-Day Money-Back Guarantee
 
-**Gap it fixes:** "I've tried 3 CRMs and they all wasted my time" (Panel: trust objection #1, Board: Offers lens condition)
-
-**What it does:**
-- Settings → Billing → "Request Refund" button (visible only within 60 days of first payment)
-- One-click: no forms, no questions, no support ticket required
-- Refund processed to original payment method within 5 business days
-- Bonus: if they used the product, they keep exported data (see 1.1)
-- Guarantee copy on pricing page, checkout, and onboarding email #1
-
-**User story:** As a skeptical editor, I want to try NexBrief risk-free for 60 days, so I only pay if it actually saves me time.
-
-**Acceptance criteria:**
-- [ ] Refund button works without human approval
-- [ ] Stripe/Paddle webhook handles partial refunds correctly
-- [ ] Email confirmation sent instantly with refund timeline
-- [ ] Guarantee copy: "Close 2+ deals in 60 days or full refund — no questions"
-- [ ] Analytics track: refund rate, reason (optional field), NPS of refunders
-
----
 
 ### 1.3 Five Video Case Studies (Not Text)
 
@@ -491,13 +471,12 @@ Each spec has:
 
 **What it does:** Above the fold on landing page:
 - "5 editors • 2,840 hrs saved • $187k deposits collected" (from case studies)
-- "60-day money-back guarantee — no questions"
 - "Stripe + Paddle secured payments"
 - "SOC 2 Type II certified" (when achieved; placeholder: "Security audit in progress")
 
 **Acceptance criteria:**
 - [ ] Badges visible above fold on mobile and desktop
-- [ ] Clickable → scroll to relevant section (case studies, guarantee, security)
+- [ ] Clickable → scroll to relevant section (case studies and security)
 - [ ] Real numbers from case studies (1.3)
 
 ---

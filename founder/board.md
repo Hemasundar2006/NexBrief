@@ -43,7 +43,6 @@
 | 2 | Stripe + Paddle integrated before public launch (global payments or India-only positioning) | Offers, Monopoly | ⬜ |
 | 3 | Onboarding flow guarantees first signed proposal within 48 hours (template pack pre-loaded, AI drafts from inquiry data) | Offers | ⬜ |
 | 4 | Public pricing page with clear value anchoring ("Pro: $49/mo — saves 10 hrs/week = $2,000/mo at your rate") | Offers | ⬜ |
-| 5 | Guarantee program: "Close 2+ deals in 60 days or full refund + $100" | Offers | ⬜ |
 | 6 | Client-side magic link (no login) for portal | Offers | ⬜ |
 | 7 | Weekly cohort tracking: % signups with signed proposal by day 7/14/30 (day-7 < 20% = stop marketing, fix onboarding) | Offers | ⬜ |
 | 8 | Demonstrate viral coefficient > 0.3 (30% of clients generate referral) within 6 months with 50+ active freelancers | Monopoly | ⬜ |

@@ -27,7 +27,6 @@ Score: 6/10 | Vote: FUND IF
 
 3. **Why would a video editor paying $49/mo for Dubsado switch to you?** (Name the one feature that makes them feel stupid saying no. "AI drafts" isn't enough—Dubsado has templates. "Video packages" is closer but needs to save them 5+ hours/week.)
 
-4. **What's the guarantee?** (Hormozi: "If you don't close 2 extra clients in 60 days, full refund + I'll pay you $500 for your time." What's your version?)
 
 5. **Can you double the price to $99/mo Pro and still be the obvious choice for a 6-figure freelancer?** (If not, the value stack isn't strong enough.)
 
@@ -43,7 +42,6 @@ Score: 6/10 | Vote: FUND IF
 
 4. **Public pricing page with clear value anchoring.** "Pro: $49/mo — saves 10 hrs/week = $2,000/mo at your rate." Make the math obvious.
 
-5. **Guarantee program:** "Close 2+ deals in 60 days or full refund + $100." Budget for it. It forces you to build for outcomes, not features.
 
 6. **Client-side magic link (no login) for portal.** Frictionless for the client = freelancer looks pro = freelancer stays.
 
