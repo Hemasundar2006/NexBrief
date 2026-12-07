@@ -351,25 +351,25 @@ export default function App() {
     {signoutConfirm && <div className="ws-maintenance-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="signout-popup-title">
       <div className="ws-maintenance-modal ws-signout-modal">
         <div className="ws-signout-icon-badge" aria-hidden="true"><LogOut size={26} /></div>
-        <span className="ws-signout-kicker">CONFIRM SIGN OUT</span>
-        <h2 id="signout-popup-title">Ready to sign out?</h2>
-        <p className="ws-maintenance-subtitle">Are you sure you want to exit your workspace? You will be safely signed out and returned to the login page.</p>
+        <span className="ws-signout-kicker">NEXBRIEF / ACCOUNT SECURITY</span>
+        <h2 id="signout-popup-title">Leave your workspace?</h2>
+        <p className="ws-maintenance-subtitle">Your work is saved. You can sign in again whenever you are ready.</p>
         <div className="ws-maintenance-countdown-box ws-signout-countdown-box">
           <div className="ws-maintenance-countdown-circle ws-signout-circle">
             <strong>{signoutConfirm.countdown}</strong>
             <small>sec</small>
           </div>
           <div className="ws-maintenance-countdown-text ws-signout-countdown-text">
-            <strong>Auto-signout countdown</strong>
-            <p>Signing out automatically in {signoutConfirm.countdown} second{signoutConfirm.countdown === 1 ? '' : 's'}. Click Cancel to stay in your workspace.</p>
+            <strong>Signing out soon</strong>
+            <p>You will be signed out in {signoutConfirm.countdown} second{signoutConfirm.countdown === 1 ? '' : 's'} unless you choose to stay.</p>
           </div>
         </div>
         <div className="ws-signout-actions">
           <button type="button" className="ws-button ws-secondary ws-signout-cancel-btn" onClick={() => setSignoutConfirm(null)}>
-            Cancel & Stay
+            Stay in workspace
           </button>
           <button type="button" className="ws-button ws-primary ws-signout-confirm-btn" onClick={signOut}>
-            <LogOut size={16} /> Confirm Sign Out
+            <LogOut size={16} /> Sign out now
           </button>
         </div>
       </div>
