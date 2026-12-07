@@ -221,9 +221,27 @@ export default function App() {
   useEffect(() => { if (leadPage > leadPageCount) setLeadPage(leadPageCount); }, [leadPage, leadPageCount]);
   useEffect(() => {
     if (!drawer || window.innerWidth > 820) return undefined;
-    const previousOverflow = document.body.style.overflow;
+    const scrollY = window.scrollY;
+    const previous = {
+      overflow: document.body.style.overflow,
+      position: document.body.style.position,
+      top: document.body.style.top,
+      width: document.body.style.width,
+      htmlOverflow: document.documentElement.style.overflow,
+    };
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previousOverflow; };
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+    return () => {
+      document.body.style.overflow = previous.overflow;
+      document.documentElement.style.overflow = previous.htmlOverflow;
+      document.body.style.position = previous.position;
+      document.body.style.top = previous.top;
+      document.body.style.width = previous.width;
+      window.scrollTo(0, scrollY);
+    };
   }, [drawer]);
   const due = leads.filter(isDue), openLeads = leads.filter(isOpen), won = leads.filter(lead => lead.stage === 'Won');
   const go = label => { const target = titleFor[label] || label; setPage(target); setRailSection(sidebarGroups.find(group => group.links.some(([item]) => (titleFor[item] || item) === target))?.id || 'overview'); setDrawer(false); setAccountMenu(false); setSearch(''); };

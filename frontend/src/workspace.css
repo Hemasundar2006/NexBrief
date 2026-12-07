@@ -363,12 +363,12 @@ body:has(.workspace){min-width:320px!important;overflow:hidden;background:#f8f8f
 @media(max-width:820px){
  body:has(.workspace){overflow:auto}
  .workspace{display:block;height:auto;min-height:100dvh;padding:0;overflow:visible;background:#fff}
- .ws-sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:100vw;height:100dvh;flex-direction:column;transform:translateX(-105%);border:0;border-radius:0;box-shadow:none;transition:transform .22s ease}
+ .ws-sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:100vw;height:100dvh;min-height:0;flex-direction:column;transform:translateX(-105%);border:0;border-radius:0;box-shadow:none;overscroll-behavior:contain;transition:transform .22s ease}
  .ws-sidebar.ws-sidebar-open{width:100vw;transform:translateX(0)}
  .ws-icon-rail{display:none}
  .ws-rail-brand{width:34px;height:34px;margin:0}.ws-rail-rule{flex:0 0 1px;width:1px;height:24px;margin:0 4px}
  .ws-rail-button{flex:0 0 34px;width:34px;height:34px}.ws-rail-bottom{display:flex;align-items:center;gap:4px;margin:0 0 0 auto}
- .ws-nav-panel{width:100%;padding:0 20px 20px;overflow-y:auto;visibility:visible;opacity:1;pointer-events:auto}.ws-nav-panel-brand{position:sticky;top:0;z-index:2;height:60px;background:#fff}.ws-mobile-close{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:7px;background:#f5f5f3;color:#222}.ws-mobile-signout{display:flex;align-items:center;gap:10px;width:100%;padding:12px 10px;border:0;border-top:1px solid #eee;background:#fff;color:#555;text-align:left;font-size:13px}
+ .ws-nav-panel{flex:1 1 auto;min-height:0;width:100%;padding:0 20px 20px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;visibility:visible;opacity:1;pointer-events:auto}.ws-nav-panel-brand{position:sticky;top:0;z-index:2;height:60px;background:#fff}.ws-mobile-close{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:7px;background:#f5f5f3;color:#222}.ws-mobile-signout{display:flex;align-items:center;gap:10px;width:100%;padding:12px 10px;border:0;border-top:1px solid #eee;background:#fff;color:#555;text-align:left;font-size:13px}
  .ws-scrim{position:fixed;inset:0;z-index:20;display:block;border:0;background:#10101055}
  .ws-main{width:100%;height:auto;min-height:100dvh;margin:0;border:0;border-radius:0;overflow:visible}
  .ws-topbar{top:0;flex:0 0 60px;height:60px;gap:12px;padding:0 18px;border-radius:0}.ws-menu-toggle{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid #e8e8e6;border-radius:8px;background:#fff;color:#222}.ws-crumb{flex:1;min-width:0}.ws-top-search{width:min(240px,34vw);margin:0}
