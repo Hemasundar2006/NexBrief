@@ -20,10 +20,12 @@ const roleServices={
 };
 const allowedServices = role => role==='video-editor'?null:roleServices[role] || null;
 const customAnswer=z.union([z.string().max(2000),z.boolean(),z.array(z.string().max(80)).max(20)]);
+const formSlug=()=>randomBytes(5).toString('base64url');
+const publicFormQuery=key=>({enabled:true,$or:[{slug:key},{token:key}]});
 const input=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),phone:z.string().max(40).default(''),deadline:z.string().date().optional().or(z.literal('')),timeSlot:z.enum(['Morning (9:00 AM - 12:00 PM)','Afternoon (12:00 PM - 3:00 PM)','Evening (3:00 PM - 6:00 PM)','Night (6:00 PM - 9:00 PM)']).optional().or(z.literal('')),company:z.string().trim().max(160).default(''),service:z.string().trim().min(2).max(160),packageId:z.string().regex(/^[a-f\d]{24}$/i).optional(),value:z.number().nonnegative().max(10000000),notes:z.string().trim().min(20).max(10000),customFields:z.record(z.string().regex(/^field_[a-z0-9_-]+$/i),customAnswer).default({}),consent:z.literal(true),website:z.string().max(0).optional(),submissionId:z.string().uuid()});
 const customField=z.object({id:z.string().regex(/^field_[a-z0-9_-]+$/i).max(80),label:z.string().trim().min(2).max(80),type:z.enum(['text','email','phone','number','date','time','textarea','select','checkbox','url','radio','multiselect']),required:z.boolean().default(false),options:z.array(z.string().trim().min(1).max(80)).max(20).default([])}).superRefine((field,ctx)=>{if(['select','radio','multiselect'].includes(field.type)&&field.options.length<1)ctx.addIssue({code:'custom',message:'Choice fields need at least one option.',path:['options']});if(!['select','radio','multiselect'].includes(field.type)&&field.options.length)ctx.addIssue({code:'custom',message:'Only choice fields can have options.',path:['options']});});
 router.get('/public/forms/:token',rateLimit(60),wrap(async(req,res)=>{
- const form=await Form.findOne({token:req.params.token,enabled:true});
+ const form=await Form.findOne(publicFormQuery(req.params.token));
  if(!form)return res.status(404).json({error:{message:'This inquiry form is unavailable.'}});
  const workspace=await WorkspaceModel.findById(form.workspaceId).select('name currency profession');
  const permitted=allowedServices(workspace?.profession);
@@ -33,7 +35,7 @@ router.get('/public/forms/:token',rateLimit(60),wrap(async(req,res)=>{
 router.post('/public/forms/:token',rateLimit(5),wrap(async(req,res)=>{
  const parsed=input.safeParse(req.body);
  if(!parsed.success)return res.status(400).json({error:{message:'Please check the form and consent checkbox.'}});
- const form=await Form.findOne({token:req.params.token,enabled:true});
+ const form=await Form.findOne(publicFormQuery(req.params.token));
  if(!form)return res.status(404).json({error:{message:'This inquiry form is unavailable.'}});
  const workspace=await WorkspaceModel.findById(form.workspaceId);
  const owner=workspace&&await UserModel.findOne({_id:workspace.ownerId,status:'active',deletedAt:null});
@@ -204,12 +206,13 @@ router.post('/journey/proposals/:id/share',requirePermission('proposals:write'),
 router.get('/journey/form',wrap(async(req,res)=>{
  const workspace=await WorkspaceModel.findById(req.user.workspaceId).select('profession');
  const services=roleServices[workspace?.profession]||roleServices[req.user.serviceRole]||['Custom service','Creative consultation','Content production'];
- const data=await Form.findOneAndUpdate({workspaceId:req.user.workspaceId},{$setOnInsert:{token:randomBytes(24).toString('hex'),services,showPackages:workspace?.profession==='video-editor'}},{upsert:true,new:true});
+ const data=await Form.findOneAndUpdate({workspaceId:req.user.workspaceId},{$setOnInsert:{token:randomBytes(24).toString('hex'),slug:formSlug(),services,showPackages:workspace?.profession==='video-editor'}},{upsert:true,new:true});
+ if(!data.slug){data.slug=formSlug();await data.save();}
  if (workspace?.profession!=='video-editor'&&roleServices[workspace?.profession]) {
   const filtered=data.services.filter(service=>services.includes(service));
   if (filtered.length !== data.services.length || !filtered.length) { data.services=filtered.length ? filtered : services; await data.save(); }
  }
- res.json({data});
+ const response=data.toObject();response.token=data.slug;res.json({data:response});
 }));
 router.patch('/journey/form',wrap(async(req,res)=>{
  const value=z.object({enabled:z.boolean().optional(),title:z.string().trim().min(2).max(120).optional(),description:z.string().max(1000).optional(),services:z.array(z.string().trim().min(2).max(160)).min(1).max(20).optional(),customFields:z.array(customField).max(20).optional(),showPackages:z.boolean().optional(),notify:z.boolean().optional()}).parse(req.body);
