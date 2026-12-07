@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, ArrowDown, ArrowRight, BarChart3, BriefcaseBusiness, CalendarDays, Check, ChevronDown, Clock3, FileText, Globe2, LayoutDashboard, LockKeyhole, LogOut, Mail, MapPinned, Menu, MoreHorizontal, PackageOpen, PlugZap, Plus, Route, Search, Settings, ShieldCheck, Sparkles, Upload, Users, WalletCards, WandSparkles, X, Zap } from 'lucide-react';
+import { Activity, ArrowDown, ArrowRight, BarChart3, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, Clock3, FileText, Globe2, LayoutDashboard, LockKeyhole, LogOut, Mail, MapPinned, Menu, MoreHorizontal, PackageOpen, PlugZap, Plus, Route, Search, Settings, ShieldCheck, Sparkles, Upload, Users, WalletCards, WandSparkles, X, Zap } from 'lucide-react';
 import { api, authToken } from './api';
 import MainAdminShell from './MainAdminShell';
 import { WorkspaceSettings } from './WorkspacePanels';
