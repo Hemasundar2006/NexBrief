@@ -93,6 +93,7 @@ const LeadSchema = new Schema(
     nextAction: { type: String, default: "Qualify this lead", maxlength: 240 },
     nextActionAt: Date,
     deadline: Date,
+    timeSlot: { type: String, trim: true, maxlength: 80 },
     contactConsentAt: Date,
     captureId: String,
     qualification: Schema.Types.Mixed,
