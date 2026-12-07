@@ -43,7 +43,9 @@ router.get("/manual-subscriptions/current", requireAuth, requirePermission("work
 router.get("/admin/manual-subscriptions", requireAuth, asyncHandler(async (req, res) => {
   if (!req.user.platformOwner) return res.status(403).json({ error: { code: "PLATFORM_OWNER_REQUIRED" } });
   const status = ["pending", "approved", "rejected"].includes(req.query.status) ? req.query.status : undefined;
+  const platformOwners = await UserModel.find({ platformOwner: true }).select("_id").lean();
   const filter = status ? { status } : {};
+  filter.userId = { $nin: platformOwners.map(owner => owner._id) };
   const rows = await ManualSubscriptionRequestModel.find(filter).populate("userId", "name email").sort({ createdAt: -1 }).limit(500).lean();
   res.json({ data: rows });
 }));
