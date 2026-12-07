@@ -76,17 +76,17 @@ router.get('/public/proposals/:token',rateLimit(60),wrap(async(req,res)=>{
  if(!share)return res.status(404).json({error:{message:'Proposal link expired or unavailable.'}});
  const p=await ProposalModel.findOne({_id:share.proposalId,workspaceId:share.workspaceId});
  if(!p)return res.sendStatus(404);
- if(p.status==='Sent'){p.status='Viewed';await p.save();}
+ if(p.status==='Sent'){p.status='Viewed';p.activity=[...(p.activity||[]),{type:'viewed',actor:'client'}];await p.save();}
  const settings=await JourneySettings.findOne({workspaceId:share.workspaceId});
- res.json({data:{...(share.snapshot||{title:p.title,summary:p.summary,deliverables:p.deliverables,amount:p.amount,currency:p.currency,deposit:p.deposit,timeline:p.timeline,terms:p.terms,revisions:p.revisions}),status:p.status,paymentStatus:p.paymentStatus,decision:share.decision,expiresAt:share.expiresAt,paymentInstructions:settings?.paymentInstructions||'',checkoutReady:Boolean(settings?.paytmMid&&integrationStatus().paymentEncryption&&p.currency==='INR')}});
+ res.json({data:{...(share.snapshot||{title:p.title,summary:p.summary,deliverables:p.deliverables,amount:p.amount,currency:p.currency,deposit:p.deposit,timeline:p.timeline,terms:p.terms,revisions:p.revisions}),status:p.status,paymentStatus:p.paymentStatus,decision:share.decision,expiresAt:p.validUntil||share.expiresAt,brandLogoUrl:p.brandLogoUrl,brandColor:p.brandColor,accentColor:p.accentColor,customFields:p.customFields||[],activity:p.activity||[],paymentInstructions:settings?.paymentInstructions||'',checkoutReady:Boolean(settings?.paytmMid&&integrationStatus().paymentEncryption&&p.currency==='INR')}});
 }));
 router.post('/public/proposals/:token',rateLimit(10),wrap(async(req,res)=>{
- const p=z.object({decision:z.enum(['Accepted','Declined']),name:z.string().trim().min(2).max(120),consent:z.literal(true)}).safeParse(req.body);
+ const p=z.object({decision:z.enum(['Accepted','Changes requested','Declined']),name:z.string().trim().min(2).max(120),consent:z.literal(true)}).safeParse(req.body);
  if(!p.success)return res.status(400).json({error:{message:'Enter your name and confirm your decision.'}});
  await mongoose.connection.transaction(async session=>{
  const share=await Share.findOneAndUpdate({token:req.params.token,expiresAt:{$gt:new Date()},decision:'pending'},{$set:{decision:p.data.decision,respondent:p.data.name,respondedAt:new Date()}},{new:true,session});
  if(!share)throw Object.assign(new Error('This proposal has expired or already received a response.'),{status:409});
- const updated=await ProposalModel.updateOne({_id:share.proposalId,workspaceId:share.workspaceId},{$set:{status:p.data.decision,...(p.data.decision==='Accepted'?{acceptedAt:new Date(),paymentStatus:'Deposit due'}:{})}},{session});if(!updated.matchedCount)throw Object.assign(new Error('Proposal not found.'),{status:404});
+ const event=p.data.decision==='Changes requested'?'changes-requested':p.data.decision.toLowerCase();const updated=await ProposalModel.updateOne({_id:share.proposalId,workspaceId:share.workspaceId},{$set:{status:p.data.decision,...(p.data.decision==='Accepted'?{acceptedAt:new Date(),paymentStatus:'Deposit due'}:{})},$push:{activity:{type:event,actor:'client'}}},{session});if(!updated.matchedCount)throw Object.assign(new Error('Proposal not found.'),{status:404});
  });
  res.json({data:{received:true}});
 }));
@@ -195,8 +195,9 @@ router.post('/journey/proposals/:id/share',requirePermission('proposals:write'),
  if(!mongoose.isValidObjectId(req.params.id))return res.sendStatus(404);
  const p=await ProposalModel.findOne({_id:req.params.id,workspaceId:req.user.workspaceId});if(!p)return res.sendStatus(404);
  if(['Accepted','Declined'].includes(p.status))return res.status(409).json({error:{message:'Create a new proposal to revise a completed decision.'}});
- const snapshot=Object.fromEntries(['title','summary','deliverables','amount','currency','deposit','timeline','terms','revisions'].map(k=>[k,p[k]]));
- const data=await Share.findOneAndUpdate({proposalId:p._id},{$set:{workspaceId:req.user.workspaceId,token:randomBytes(32).toString('hex'),expiresAt:new Date(Date.now()+30*86400000),snapshot,decision:'pending'},$unset:{respondent:1,respondedAt:1}},{upsert:true,new:true});
+ const snapshot=Object.fromEntries(['title','summary','deliverables','amount','currency','deposit','timeline','terms','revisions','brandLogoUrl','brandColor','accentColor','customFields'].map(k=>[k,p[k]]));
+ const expiry=p.validUntil&&new Date(p.validUntil)>new Date()?new Date(p.validUntil):new Date(Date.now()+30*86400000);
+ const data=await Share.findOneAndUpdate({proposalId:p._id},{$set:{workspaceId:req.user.workspaceId,token:randomBytes(32).toString('hex'),expiresAt:expiry,snapshot,decision:'pending'},$unset:{respondent:1,respondedAt:1,viewedAt:1}},{upsert:true,new:true});
  if(p.status==='Draft'){p.status='Sent';p.sentAt=new Date();await p.save();}res.json({data});
 }));
 router.get('/journey/form',wrap(async(req,res)=>{

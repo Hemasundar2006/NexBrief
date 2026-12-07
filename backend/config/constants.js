@@ -13,6 +13,7 @@ export const proposalStatuses = [
   "Sent",
   "Viewed",
   "Accepted",
+  "Changes requested",
   "Declined",
   "Expired",
 ];

@@ -1,5 +1,5 @@
 export const stages = ['New lead', 'Contacted', 'Interested', 'Call scheduled', 'Proposal sent', 'Won', 'Lost'];
-export const proposalStatuses = ['Draft', 'Sent', 'Viewed', 'Accepted', 'Declined', 'Expired'];
+export const proposalStatuses = ['Draft', 'Sent', 'Viewed', 'Accepted', 'Changes requested', 'Declined', 'Expired'];
 export const paymentStatuses = ['Not requested', 'Deposit due', 'Deposit paid', 'Partially paid', 'Paid in full', 'Refunded'];
 export const can = (user, permission) => !!user?.permissions?.includes(permission);
 export const initials = (name = '') => name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'CF';

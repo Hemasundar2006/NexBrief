@@ -44,8 +44,29 @@ router.get("/admin/manual-subscriptions", requireAuth, asyncHandler(async (req, 
   if (!req.user.platformOwner) return res.status(403).json({ error: { code: "PLATFORM_OWNER_REQUIRED" } });
   const status = ["pending", "approved", "rejected"].includes(req.query.status) ? req.query.status : undefined;
   const platformOwners = await UserModel.find({ platformOwner: true }).select("_id").lean();
+  // Keep internal founder/test accounts out of paid-customer reporting. The
+  // records remain intact for audit/history; they are simply not included in
+  // paid counts, totals, or the approved ledger.
+  const excludedNames = new Set(
+    String(process.env.INTERNAL_BILLING_EXCLUDED_NAMES || "Hemasundar Maroti")
+      .split(",")
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const excludedEmails = new Set(
+    String(process.env.INTERNAL_BILLING_EXCLUDED_EMAILS || "")
+      .split(",")
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const internalUsers = await UserModel.find({
+    $or: [
+      { name: { $in: [...excludedNames].map(name => new RegExp(`^${name.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\$&")}$`, "i")) } },
+      ...(excludedEmails.size ? [{ email: { $in: [...excludedEmails] } }] : []),
+    ],
+  }).select("_id").lean();
   const filter = status ? { status } : {};
-  filter.userId = { $nin: platformOwners.map(owner => owner._id) };
+  filter.userId = { $nin: [...platformOwners, ...internalUsers].map(owner => owner._id) };
   const rows = await ManualSubscriptionRequestModel.find(filter).populate("userId", "name email").sort({ createdAt: -1 }).limit(500).lean();
   res.json({ data: rows });
 }));

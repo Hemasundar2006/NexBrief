@@ -162,6 +162,13 @@ const ProposalSchema = new Schema(
     acceptedAt: Date,
     revisions: {type:Number,default:1,min:0},
     terms: {type:String,maxlength:5000},
+    templateId: {type:Schema.Types.ObjectId, ref:'ServiceTemplate'},
+    profession: {type:String,enum:['web-developer','video-editor','custom-service'],default:'custom-service'},
+    brandLogoUrl: {type:String,default:'',maxlength:1000},
+    brandColor: {type:String,default:'#171717',maxlength:20},
+    accentColor: {type:String,default:'#c8f078',maxlength:20},
+    customFields: {type:[{label:String,value:String}],default:[]},
+    activity: {type:[{type:{type:String,enum:['created','sent','viewed','accepted','changes-requested','declined']},at:{type:Date,default:Date.now},actor:{type:String,default:'workspace'}}],default:[]},
   },
   options,
 );
