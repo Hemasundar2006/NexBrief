@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import { WorkspaceSkeleton } from "./SkeletonLoader.jsx";
 
 const rawPath = window.location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
 
@@ -47,7 +48,7 @@ if (rawPath.startsWith('/proposal/')) {
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <Suspense fallback={<div className="page-loading" aria-label="Loading NexBrief" />}>
+    <Suspense fallback={<WorkspaceSkeleton message="Loading NexBrief…" />}>
       <Page />
     </Suspense>
   </StrictMode>,

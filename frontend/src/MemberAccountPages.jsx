@@ -6,6 +6,7 @@ import './billing-overrides.css';
 import './billing-experience.css';
 import './plus-contrast.css';
 import './manualPayment.css';
+import {PageSkeleton} from './SkeletonLoader';
 
 const limits={free:{discoveries:20,audits:5,outreach:10,aiQualifications:10,storedLeads:20,clients:5,proposals:5,activeProjects:2,invoices:5},pro:{discoveries:500,audits:100,outreach:200,aiQualifications:200,storedLeads:1000,clients:30,proposals:30,activeProjects:10,invoices:50},plus:{discoveries:2000,audits:500,outreach:1000,aiQualifications:1000,storedLeads:5000,clients:null,proposals:null,activeProjects:null,invoices:null}};
 const labels={discoveries:'Businesses found',audits:'Website checks',outreach:'AI outreach drafts',aiQualifications:'AI lead qualifications',storedLeads:'Saved leads (includes inbound)'};

@@ -23,6 +23,7 @@ import OutboundDiscovery from './OutboundDiscovery';
 import OutboundQueue from './OutboundQueue';
 import AIDraftComposer from './AIDraftComposer';
 import { MemberUpdates, NotificationBell } from './MemberAnnouncements';
+import { WorkspaceSkeleton } from './SkeletonLoader';
 
 const navGroups = [
   { id: 'overview', title: 'Overview', Icon: LayoutDashboard, caption: 'Your important client work in one place.', links: [['Overview', 'leads:read']] },
@@ -40,14 +41,7 @@ const previewMode = previewType === '1' || previewType === 'admin';
 const previewAdmin = previewType === 'admin';
 
 function WorkspaceLoadingScreen({ overlay = false, message = 'Loading your workspace…' }) {
-  return <div className={`ws-loading-screen ${overlay ? 'is-overlay' : ''}`} role="status" aria-live="polite" aria-label={message}>
-    <div className="ws-loading-mark" aria-hidden="true">
-      <span className="ws-loading-orbit">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span>
-      <img className="nexbrief-logo-mark" src="/images/nexbrief-logo.png" alt="" />
-    </div>
-    <strong>{message}</strong>
-    <span className="ws-loading-progress" aria-hidden="true"><i /><i /><i /></span>
-  </div>;
+  return <WorkspaceSkeleton message={message} overlay={overlay} />;
 }
 
 const tourSteps = [

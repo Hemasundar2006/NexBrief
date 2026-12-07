@@ -4,6 +4,7 @@ import {api} from './api';
 import {initials, money} from './workspaceUtils';
 import {previewAudit, previewPermissionCatalog, previewRoles, previewTeam} from './adminPreview';
 import './admin.css';
+import { PageSkeleton } from './SkeletonLoader';
 
 const serviceNames={'web-developer':'Web developer','video-editor':'Video editor','custom-service':'Custom service'};
 const permissionNames={
@@ -49,7 +50,7 @@ export default function AdminPanel({view='Admin overview',previewMode=false,lead
  return <div className="admin-panel">
   {error&&<div className="admin-message is-error" role="alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>}
   {notice&&<div className="admin-message" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message"><X size={15}/></button></div>}
-  {loading?<div className="admin-loading">Loading workspace administration…</div>:<>
+  {loading?<PageSkeleton cards={4} rows={4}/>:<>
    {view==='Admin overview'&&<>
     <section className="admin-summary-grid" aria-label="Admin summary">
      <Summary Icon={Users} label="Team members" value={`${memberCount} / 4`} note={`${activeCount} active accounts`}/>

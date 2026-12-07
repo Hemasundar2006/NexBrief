@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {api} from './api';
 import LandingPage from './LandingPage';
 import App from './App';
+import { WorkspaceSkeleton } from './SkeletonLoader';
 
 export default function LandingEntry(){
   if(window.location.hostname.startsWith('app.'))return <AppEntry/>;
@@ -9,4 +10,4 @@ export default function LandingEntry(){
   return <LandingPage/>;
 }
 
-function AppEntry(){const [checking,setChecking]=useState(true);useEffect(()=>{let active=true;api('/auth/me').then(()=>{if(active)setChecking(false);}).catch(()=>{if(active){setChecking(false);window.location.replace('/sign-in');}});return()=>{active=false;};},[]);if(checking)return <div className="page-loading" aria-label="Checking session"/>;return <App/>;}
+function AppEntry(){const [checking,setChecking]=useState(true);useEffect(()=>{let active=true;api('/auth/me').then(()=>{if(active)setChecking(false);}).catch(()=>{if(active){setChecking(false);window.location.replace('/sign-in');}});return()=>{active=false;};},[]);if(checking)return <WorkspaceSkeleton message="Checking your session…"/>;return <App/>;}

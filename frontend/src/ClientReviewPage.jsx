@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import { Check, X, MessageSquare, Loader2 } from 'lucide-react';
 import './inquiry.css';
+import {PageSkeleton} from './SkeletonLoader';
 
 export default function ClientReviewPage() {
   const token = location.pathname.split('/').pop();
@@ -68,7 +69,7 @@ export default function ClientReviewPage() {
     return (
       <main className="inquiry">
         <section>
-          <p>Loading your project…</p>
+          <PageSkeleton title={false} cards={2} rows={3}/>
         </section>
       </main>
     );
