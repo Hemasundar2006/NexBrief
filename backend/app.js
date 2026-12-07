@@ -11,6 +11,7 @@ import waitlistRoutes from "./routes/waitlistRoutes.js";
 import discoveryRoutes from "./routes/discoveryRoutes.js";
 import platformRoutes from "./routes/platformRoutes.js";
 import publicStatsRoutes from "./routes/publicStatsRoutes.js";
+import announcementRoutes from "./routes/announcementRoutes.js";
 import outboundQueueRoutes from "./routes/outboundQueueRoutes.js";
 import journeyRoutes from "./routes/journeyRoutes.js";
 import workflowRoutes from './routes/workflowRoutes.js';
@@ -186,6 +187,7 @@ app.use("/api", async (req, res, next) => {
     req.path === "/status" ||
     req.path === "/public/stats" ||
     req.path.startsWith("/platform") ||
+    req.path.startsWith("/admin/announcements") ||
     req.path.startsWith("/auth") ||
     req.path === "/waitlist" ||
     req.path === "/waitlist/count" ||
@@ -215,6 +217,7 @@ app.use("/api", async (req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api", publicStatsRoutes);
 app.use("/api/platform", platformRoutes);
+app.use("/api", announcementRoutes);
 // Public waitlist routes must be registered before any catch-all /api router
 // that installs requireAuth with router.use(). Admin and feedback routes still
 // enforce their own authentication inside waitlistRoutes.

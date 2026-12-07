@@ -3,6 +3,7 @@ import {api} from './api';
 import InquiryPage from './InquiryPage';
 import './video-packages.css';
 import './video-form.css';
+import './video-form-compact.css';
 const typeLabels={text:'Short answer',textarea:'Long answer',email:'Email address',phone:'Phone number',number:'Number',date:'Date',url:'Reference link',select:'Dropdown',radio:'Single choice',multiselect:'Multiple choices',checkbox:'Checkbox'};
 const types=['text','textarea','email','phone','number','date','url','select','radio','multiselect','checkbox'];
 export default function VideoFormEditor({initial,onRefresh,onPackages}){
