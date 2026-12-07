@@ -164,9 +164,12 @@ function normalizeBusinesses(source, query) {
       const sourceContact = business.publicContact || business.public_contact || raw.publicContact || raw.public_contact || {};
       const emailCandidate = String(sourceContact.email || business.email || business.contactEmail || business.contact_email || raw.email || "").trim();
       const phoneCandidate = String(sourceContact.phone || business.phone || business.contactPhone || business.contact_phone || raw.phone || "").trim();
+      const sourceUrl = profileUrl || String(business.sourceUrl || raw.sourceUrl || "").trim();
+      const sourceIsHttps = /^https:\/\//i.test(sourceUrl);
       const publicContact = {
-        ...( /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCandidate) ? { email: emailCandidate } : {} ),
-        ...( /^[+\d][\d\s().-]{6,24}$/.test(phoneCandidate) && phoneCandidate.replace(/\D/g, "").length >= 7 ? { phone: phoneCandidate } : {} ),
+        ...( /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCandidate) ? { email: emailCandidate, ...(sourceIsHttps ? { emailSourceUrl: sourceContact.emailSourceUrl || sourceUrl } : {}) } : {} ),
+        ...( /^[+\d][\d\s().-]{6,24}$/.test(phoneCandidate) && phoneCandidate.replace(/\D/g, "").length >= 7 ? { phone: phoneCandidate, ...(sourceIsHttps ? { phoneSourceUrl: sourceContact.phoneSourceUrl || sourceUrl } : {}) } : {} ),
+        ...(sourceContact.contactFormUrl ? { contactFormUrl: String(sourceContact.contactFormUrl) } : {}),
       };
       if (query.role === "video-editor" && query.contentType && text.includes(String(query.contentType).toLowerCase().split(" ")[0])) videoSignals.push(`Content fit: ${query.contentType}`);
       const mapsUrl = business.googleMapsUrl || business.mapsUrl || raw.google_maps_url || raw.maps_url || "";
@@ -200,7 +203,10 @@ export async function discoverBusinesses(query) {
     await Promise.all(Array.from({ length: Math.min(8, businesses.length) }, async () => {
       while (next < businesses.length) {
         const business = businesses[next++];
-        business.publicContact = { ...business.publicContact, ...await findPublicContact(business.websiteUrl) };
+        business.publicContact = {
+          ...business.publicContact,
+          ...await findPublicContact(business.websiteUrl, { allowCreatorProfile: query.role === "video-editor" }),
+        };
       }
     }));
     return businesses;

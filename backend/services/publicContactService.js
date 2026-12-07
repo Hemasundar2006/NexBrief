@@ -15,12 +15,18 @@ for (const [address, prefix] of [
 ]) blocked.addSubnet(address, prefix, "ipv6");
 
 const directoryHosts = new Set(["practo.com", "lybrate.com", "exa.ai", "justdial.com", "sulekha.com", "yelp.com", "google.com", "facebook.com", "instagram.com", "linkedin.com", "fitpass.co.in", "lbb.in"]);
+const creatorProfileHosts = new Set(["youtube.com", "youtu.be", "instagram.com", "tiktok.com", "linkedin.com", "facebook.com", "vimeo.com", "twitch.tv", "x.com", "twitter.com", "threads.net"]);
 
-function siteUrl(input) {
+function isHostOf(url, domains) {
+  const host = url.hostname.toLowerCase();
+  return [...domains].some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+function siteUrl(input, { allowCreatorProfile = false } = {}) {
   const url = new URL(input);
   const host = url.hostname.toLowerCase();
   if (url.protocol !== "https:" || url.port || url.username || url.password || isIP(host.replace(/^\[|\]$/g, "")) || !host.includes(".") || host.endsWith(".local") || host.endsWith(".internal")) throw new Error("Unsafe website URL");
-  if ([...directoryHosts].some((domain) => host === domain || host.endsWith(`.${domain}`))) throw new Error("Directory page, not a business website");
+  if (isHostOf(url, directoryHosts) && !(allowCreatorProfile && isHostOf(url, creatorProfileHosts))) throw new Error("Directory page, not a business website");
   return url;
 }
 
@@ -38,7 +44,7 @@ async function publicLookup(host, options, callback) {
   } catch (error) { callback(error); }
 }
 
-function readPage(url, redirects = 0) {
+function readPage(url, redirects = 0, options = {}) {
   return new Promise((resolve, reject) => {
     const request = https.get(url, {
       lookup: publicLookup,
@@ -53,8 +59,8 @@ function readPage(url, redirects = 0) {
         try { next = new URL(location, url); } catch { return resolve(""); }
         // Only follow redirects between the www and apex versions of this site.
         if (redirects >= 2 || next.hostname.replace(/^www\./, "") !== url.hostname.replace(/^www\./, "")) return resolve("");
-        try { siteUrl(next); } catch { return resolve(""); }
-        return readPage(next, redirects + 1).then(resolve, reject);
+        try { siteUrl(next, options); } catch { return resolve(""); }
+        return readPage(next, redirects + 1, options).then(resolve, reject);
       }
       if (response.statusCode !== 200 || !String(response.headers["content-type"] || "").toLowerCase().includes("text/html")) {
         response.resume(); return resolve("");
@@ -90,14 +96,26 @@ export function extractPublicContact(html) {
   return { ...(emails[0] ? { email: emails[0] } : {}), ...(phones[0] ? { phone: phones[0] } : {}) };
 }
 
-export async function findPublicContact(websiteUrl) {
+export async function findPublicContact(websiteUrl, options = {}) {
   let url;
-  try { url = siteUrl(websiteUrl); } catch { return {}; }
+  try { url = siteUrl(websiteUrl, options); } catch { return {}; }
   try {
-    const home = await readPage(url);
+    const home = await readPage(url, 0, options);
+    const creatorProfile = Boolean(options.allowCreatorProfile && isHostOf(url, creatorProfileHosts));
     const candidates = [...home.matchAll(/href=["']([^"']+)["']/gi)]
       .map(match => match[1]).filter(path => /(?:contact|about|reach-us|get-in-touch)/i.test(path));
+    // Social/profile pages are useful sources, but their links often leave the
+    // profile host. Check only the public profile itself to avoid crawling
+    // unrelated pages or collecting private data.
     const pages = [url];
+    if (creatorProfile) {
+      const found = extractPublicContact(home);
+      return {
+        checkedAt: new Date().toISOString(),
+        ...(found.email ? { email: found.email, emailSourceUrl: url.toString() } : {}),
+        ...(found.phone ? { phone: found.phone, phoneSourceUrl: url.toString() } : {}),
+      };
+    }
     for (const path of [...candidates, "/contact", "/about"]) {
       try {
         const next = new URL(path, url);
