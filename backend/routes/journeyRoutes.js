@@ -21,7 +21,7 @@ const roleServices={
 const allowedServices = role => role==='video-editor'?null:roleServices[role] || null;
 const customAnswer=z.union([z.string().max(2000),z.boolean(),z.array(z.string().max(80)).max(20)]);
 const input=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254).transform(v=>v.toLowerCase()),phone:z.string().max(40).default(''),deadline:z.string().date().optional().or(z.literal('')),timeSlot:z.enum(['Morning (9:00 AM - 12:00 PM)','Afternoon (12:00 PM - 3:00 PM)','Evening (3:00 PM - 6:00 PM)','Night (6:00 PM - 9:00 PM)']).optional().or(z.literal('')),company:z.string().trim().max(160).default(''),service:z.string().trim().min(2).max(160),packageId:z.string().regex(/^[a-f\d]{24}$/i).optional(),value:z.number().nonnegative().max(10000000),notes:z.string().trim().min(20).max(10000),customFields:z.record(z.string().regex(/^field_[a-z0-9_-]+$/i),customAnswer).default({}),consent:z.literal(true),website:z.string().max(0).optional(),submissionId:z.string().uuid()});
-const customField=z.object({id:z.string().regex(/^field_[a-z0-9_-]+$/i).max(80),label:z.string().trim().min(2).max(80),type:z.enum(['text','email','phone','number','date','textarea','select','checkbox','url','radio','multiselect']),required:z.boolean().default(false),options:z.array(z.string().trim().min(1).max(80)).max(20).default([])}).superRefine((field,ctx)=>{if(['select','radio','multiselect'].includes(field.type)&&field.options.length<1)ctx.addIssue({code:'custom',message:'Choice fields need at least one option.',path:['options']});if(!['select','radio','multiselect'].includes(field.type)&&field.options.length)ctx.addIssue({code:'custom',message:'Only choice fields can have options.',path:['options']});});
+const customField=z.object({id:z.string().regex(/^field_[a-z0-9_-]+$/i).max(80),label:z.string().trim().min(2).max(80),type:z.enum(['text','email','phone','number','date','time','textarea','select','checkbox','url','radio','multiselect']),required:z.boolean().default(false),options:z.array(z.string().trim().min(1).max(80)).max(20).default([])}).superRefine((field,ctx)=>{if(['select','radio','multiselect'].includes(field.type)&&field.options.length<1)ctx.addIssue({code:'custom',message:'Choice fields need at least one option.',path:['options']});if(!['select','radio','multiselect'].includes(field.type)&&field.options.length)ctx.addIssue({code:'custom',message:'Only choice fields can have options.',path:['options']});});
 router.get('/public/forms/:token',rateLimit(60),wrap(async(req,res)=>{
  const form=await Form.findOne({token:req.params.token,enabled:true});
  if(!form)return res.status(404).json({error:{message:'This inquiry form is unavailable.'}});
@@ -54,6 +54,7 @@ router.post('/public/forms/:token',rateLimit(5),wrap(async(req,res)=>{
    if(valid&&field.type==='url'){try{valid=['http:','https:'].includes(new URL(answer).protocol);}catch{valid=false;}}
    if(valid&&field.type==='number')valid=Number.isFinite(Number(answer));
    if(valid&&field.type==='date')valid=z.string().date().safeParse(answer).success;
+   if(valid&&field.type==='time')valid=/^([01]\d|2[0-3]):[0-5]\d$/.test(answer);
   }
   if(!valid)return res.status(400).json({error:{message:`Check your answer for ${field.label}.`}});
   customFields[field.id]=answer;
