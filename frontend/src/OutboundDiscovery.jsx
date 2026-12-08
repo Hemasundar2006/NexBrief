@@ -50,6 +50,9 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
   const [activeJobId, setActiveJobId] = useState(() => sessionStorage.getItem('nexbrief_discovery_job_id') || '');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [usage, setUsage] = useState(null);
+
+  const refreshUsage = () => clientFlowApi.usage().then(response => setUsage(response?.data?.data || response?.data || response)).catch(() => {});
 
   const refresh = async (jobId = activeJobId, nextPage = page, contact = contactFilter) => {
     const response = await clientFlowApi.discoveredBusinesses(jobId, nextPage, 50, '', '', contact);
@@ -65,6 +68,8 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
     if (sessionStorage.getItem('nexbrief_discovery_results_cleared') === 'true') return;
     refresh(activeJobId, 1).catch(() => setItems([]));
   }, [contactFilter]);
+
+  useEffect(() => { refreshUsage(); }, []);
 
   const updateSearch = event => setForm(current => ({ ...current, [event.target.name]: event.target.value }));
 
@@ -93,6 +98,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
       setJob(current.data);
       if (current.data.status === 'completed') {
         await refresh(jobId, 1);
+        await refreshUsage();
         const foundCount = current.data.resultCount || 0;
         onToast(`${foundCount} ${isVideoEditor ? 'potential editing clients' : 'businesses'} found. ${foundCount} discovery credits used.`);
       } else {
@@ -208,6 +214,12 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         </div>
         <span className="nb-outbound-trust"><ShieldCheck size={15} /> Public business information</span>
       </header>
+
+      <div className="nb-outbound-limits" role="status">
+        <span><strong>{usage?.data?.discoveries?.remaining ?? '—'}</strong> discoveries left today</span>
+        <span><strong>{usage?.data?.contactReveals?.remaining ?? '—'}</strong> public email/phone reveals left today</span>
+        <small>{isVideoEditor ? 'Search for potential clients who publish video content.' : 'Search for businesses that fit your service.'} Limits reset tomorrow.</small>
+      </div>
 
       <form className="nb-search-panel" onSubmit={runSearch}>
         <div className="nb-search-grid">

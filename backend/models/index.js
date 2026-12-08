@@ -283,6 +283,7 @@ const DiscoveredBusinessSchema = new Schema(
     suggestedService: { type: String, maxlength: 200 },
     opportunitySignals: { type: [String], default: [] },
     publicContact: { type: Schema.Types.Mixed, default: {} },
+    contactRevealed: { type: Boolean, default: false },
     auditStatus: {
       type: String,
       enum: ["not-started", "queued", "running", "completed", "failed"],

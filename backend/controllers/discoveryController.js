@@ -47,22 +47,49 @@ const outreachSchema = z.object({
 });
 const id = (value) => String(value);
 
-async function runDiscovery(job, reservationId) {
+function hasDirectContact(business) {
+  return Boolean(business?.publicContact?.email || business?.publicContact?.phone);
+}
+
+function limitDirectContacts(businesses, capacity) {
+  let revealed = 0;
+  return {
+    businesses: businesses.map((business) => {
+      if (!hasDirectContact(business) || revealed < capacity) {
+        if (hasDirectContact(business)) revealed += 1;
+        return { ...business, contactRevealed: hasDirectContact(business) };
+      }
+      return { ...business, contactRevealed: false };
+    }),
+    revealed,
+  };
+}
+
+async function runDiscovery(job, reservationId, contactReservationId, contactCapacity) {
   await DiscoveryJobModel.updateOne(
     { _id: job._id },
     { $set: { status: "running", startedAt: new Date() } },
   );
   try {
-    const businesses = await discoverBusinesses(job.query);
+    const found = await discoverBusinesses(job.query);
+    const { businesses, revealed } = limitDirectContacts(found, contactCapacity);
     if (businesses.length) {
       const provider = process.env.BUSINESS_DISCOVERY_PROVIDER_NAME || "configured-provider";
-      await DiscoveredBusinessModel.bulkWrite(businesses.map((business) => ({
+      await DiscoveredBusinessModel.bulkWrite(businesses.map((business) => {
+        const { contactRevealed, ...payload } = business;
+        const update = {
+          $set: { ...payload, jobId: job._id },
+          $setOnInsert: { contactRevealed: false },
+        };
+        if (contactRevealed) update.$set.contactRevealed = true;
+        return {
         updateOne: {
           filter: { workspaceId: job.workspaceId, provider, providerId: business.providerId },
-          update: { $set: { ...business, jobId: job._id } },
+          update,
           upsert: true,
         },
-      })));
+        };
+      }));
     }
     await DiscoveryJobModel.updateOne(
       { _id: job._id },
@@ -75,6 +102,7 @@ async function runDiscovery(job, reservationId) {
       },
     );
     await settleQuota(reservationId, businesses.length);
+    await settleQuota(contactReservationId, revealed);
   } catch (error) {
     await DiscoveryJobModel.updateOne(
       { _id: job._id },
@@ -88,6 +116,7 @@ async function runDiscovery(job, reservationId) {
       },
     );
     await releaseQuota(reservationId);
+    await releaseQuota(contactReservationId);
   }
 }
 export async function startDiscovery(req, res) {
@@ -110,7 +139,7 @@ export async function startDiscovery(req, res) {
     return res.status(429).json({
       error: {
         code: "QUOTA_EXCEEDED",
-        message: "Your monthly business discovery limit has been reached.",
+        message: "Your daily outbound discovery limit has been reached. It resets tomorrow.",
         upgrade: true,
       },
     });
@@ -119,17 +148,25 @@ export async function startDiscovery(req, res) {
     return res.status(429).json({
       error: {
         code: "QUOTA_EXCEEDED",
-        message: "Your discovery limit has been reached.",
+        message: "Your daily outbound discovery limit has been reached. It resets tomorrow.",
         upgrade: quota?.planName !== "pro",
       },
     });
+  const contactRemaining = usage.data.contactReveals?.remaining;
+  const contactCapacity = contactRemaining == null
+    ? requestedCount
+    : Math.min(requestedCount, contactRemaining);
+  const contactQuota = contactCapacity > 0
+    ? await reserveQuota(req, "contactReveals", contactCapacity)
+    : null;
+  const effectiveContactCapacity = contactQuota ? contactCapacity : 0;
   const job = await DiscoveryJobModel.create({
     workspaceId: req.user.workspaceId,
     createdBy: req.user.id,
     query: { ...value.data, limit: requestedCount },
     provider: process.env.BUSINESS_DISCOVERY_PROVIDER_NAME || "not-configured",
   });
-  setImmediate(() => runDiscovery(job, quota.reservation._id));
+  setImmediate(() => runDiscovery(job, quota.reservation._id, contactQuota?.reservation?._id, effectiveContactCapacity));
   res.status(202).json({
     data: {
       jobId: id(job._id),
@@ -193,7 +230,11 @@ export async function listBusinesses(req, res) {
   ]);
   const statusCounts = Object.fromEntries(groupedStatuses.map((item) => [item._id, item.count]));
   res.json({
-    data: items,
+    data: items.map((item) => {
+      if (item.contactRevealed) return item;
+      const { email, phone, emailSourceUrl, phoneSourceUrl, ...publicContact } = item.publicContact || {};
+      return { ...item, publicContact };
+    }),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     statusCounts: { new: statusCounts.new || 0, reviewed: statusCounts.reviewed || 0, contacted: statusCounts.contacted || 0, replied: statusCounts.replied || 0, qualified: statusCounts.qualified || 0, notFit: statusCounts["not-fit"] || 0, saved: statusCounts.saved || 0, followUpsDue },
   });
@@ -344,6 +385,9 @@ export async function saveBusiness(req, res) {
     return res.status(404).json({ error: { code: "BUSINESS_NOT_FOUND" } });
   if (business.role !== req.user.serviceRole)
     return res.status(403).json({ error: { code: "OUTBOUND_ROLE_MISMATCH", message: "This prospect belongs to a different service workflow." } });
+  const safeContact = business.contactRevealed
+    ? business.publicContact || {}
+    : Object.fromEntries(Object.entries(business.publicContact || {}).filter(([key]) => !['email', 'phone', 'emailSourceUrl', 'phoneSourceUrl'].includes(key)));
   if (business.crmLeadId) {
     await DiscoveredBusinessModel.updateOne({ _id: business._id, workspaceId: req.user.workspaceId }, { $set: { prospectingStatus: "saved" } });
     return res.json({
@@ -365,15 +409,15 @@ export async function saveBusiness(req, res) {
     workspaceId: req.user.workspaceId,
     name: business.publicContact?.name || business.name,
     company: business.name,
-    email: business.publicContact?.email,
-    phone: business.publicContact?.phone,
+    email: safeContact.email,
+    phone: safeContact.phone,
     website: business.websiteUrl,
     source: `business-discovery:${business.provider}`,
     outboundStatus: 'saved',
     service: business.suggestedService || "Website improvements",
     qualificationScore: business.opportunityScore || 0,
-    notes: [business.scoreReason, business.publicContact?.emailSourceUrl && `Email source: ${business.publicContact.emailSourceUrl}`, business.publicContact?.phoneSourceUrl && `Phone source: ${business.publicContact.phoneSourceUrl}`, business.publicContact?.contactFormUrl && `Contact form: ${business.publicContact.contactFormUrl}`].filter(Boolean).join('\n'),
-    customFields: { outboundContact: business.publicContact || {} },
+    notes: [business.scoreReason, safeContact.emailSourceUrl && `Email source: ${safeContact.emailSourceUrl}`, safeContact.phoneSourceUrl && `Phone source: ${safeContact.phoneSourceUrl}`, safeContact.contactFormUrl && `Contact form: ${safeContact.contactFormUrl}`].filter(Boolean).join('\n'),
+    customFields: { outboundContact: safeContact },
     nextAction: business.nextFollowUpAt ? "Follow up with this prospect" : "Qualify this prospect",
     nextActionAt: business.nextFollowUpAt,
   });

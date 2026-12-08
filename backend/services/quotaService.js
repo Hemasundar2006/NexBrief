@@ -6,8 +6,13 @@ import {
 } from "../models/index.js";
 import { effectiveWorkspacePlan, plans } from "../config/plans.js";
 
-function periodStart() {
+const DAILY_FEATURES = new Set(["discoveries", "contactReveals"]);
+
+function periodStart(feature) {
   const now = new Date();
+  if (DAILY_FEATURES.has(feature)) {
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  }
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 function reservationKey(req) {
@@ -36,7 +41,7 @@ export async function reserveQuota(req, feature, amount = 1) {
     });
     if (storedLeads + amount > limit) return null;
   }
-  const start = periodStart();
+  const start = periodStart(feature);
   const key = reservationKey(req);
   let existing = await QuotaReservationModel.findOne({
     workspaceId: req.user.workspaceId,
@@ -143,34 +148,38 @@ export async function releaseQuota(reservationId) {
   );
 }
 export async function getUsage(workspaceId) {
-  const start = periodStart();
   const workspace = await WorkspaceModel.findById(workspaceId)
     .select("plan subscriptionId expiresAt")
     .lean();
   const planName = effectiveWorkspacePlan(workspace);
   const plan = plans[planName] || plans.free;
+  const monthlyStart = periodStart("outreach");
+  const dailyStart = periodStart("discoveries");
   const ledgers = await UsageLedgerModel.find({
     workspaceId,
-    periodStart: start,
+    periodStart: { $in: [monthlyStart, dailyStart] },
   }).lean();
   const storedLeads = await LeadModel.countDocuments({ workspaceId, archivedAt: null });
   const data = {};
-  for (const [feature, limit] of Object.entries({discoveries:plan.discoveries,audits:plan.audits,outreach:plan.outreach,aiQualifications:plan.aiQualifications,leads:plan.storedLeads,clients:plan.clients,proposals:plan.proposals,activeProjects:plan.activeProjects,tasks:plan.tasks,invoices:plan.invoices,reviews:plan.reviews})) {
+  for (const [feature, limit] of Object.entries({discoveries:plan.discoveries,contactReveals:plan.contactReveals,audits:plan.audits,outreach:plan.outreach,aiQualifications:plan.aiQualifications,leads:plan.storedLeads,clients:plan.clients,proposals:plan.proposals,activeProjects:plan.activeProjects,tasks:plan.tasks,invoices:plan.invoices,reviews:plan.reviews})) {
     if (limit == null) { data[feature] = {used:0,reserved:0,limit:null,remaining:null}; continue; }
-    const row = ledgers.find((item) => item.feature === feature);
+    const row = ledgers.find((item) => item.feature === feature && item.periodStart.getTime() === periodStart(feature).getTime());
+    const resetAt = DAILY_FEATURES.has(feature)
+      ? new Date(Date.UTC(dailyStart.getUTCFullYear(), dailyStart.getUTCMonth(), dailyStart.getUTCDate() + 1))
+      : new Date(Date.UTC(monthlyStart.getUTCFullYear(), monthlyStart.getUTCMonth() + 1, 1));
     data[feature] = {
       used: feature === "leads" ? storedLeads : row?.used || 0,
       reserved: row?.reserved || 0,
       limit,
       remaining: Math.max(0, limit - (feature === "leads" ? storedLeads : row?.used || 0) - (row?.reserved || 0)),
+      resetAt,
+      period: DAILY_FEATURES.has(feature) ? "daily" : "monthly",
     };
   }
   return {
     plan: planName,
     storedLeads,
-    resetAt: new Date(
-      Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1),
-    ),
+    resetAt: data.discoveries?.resetAt || new Date(Date.UTC(monthlyStart.getUTCFullYear(), monthlyStart.getUTCMonth() + 1, 1)),
     data,
   };
 }
