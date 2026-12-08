@@ -18,7 +18,6 @@ const pricingPlans = [
     features: [
       'Public enquiry form for web and video clients',
       '20 outbound discoveries every day',
-      '6 public email/phone reveals every day',
       'Up to 20 saved leads · inbound enquiries count toward this limit',
       '10 AI outreach drafts and 10 AI lead qualifications per month',
       '5 website checks per month',
@@ -33,7 +32,6 @@ const pricingPlans = [
     features: [
       'Everything in Free',
       '100 outbound discoveries every day',
-      '50 public email/phone reveals every day',
       'Up to 1,000 saved leads',
       '200 AI outreach drafts and 200 AI lead qualifications per month',
       'Import leads and keep next steps visible',
@@ -49,7 +47,6 @@ const pricingPlans = [
     features: [
       'Everything in Pro',
       '250 outbound discoveries every day',
-      '150 public email/phone reveals every day',
       'Up to 5,000 saved leads',
       '1,000 AI outreach drafts and 1,000 AI lead qualifications per month',
       'Higher business discovery limits',
