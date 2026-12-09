@@ -1,4 +1,6 @@
 import { databaseReady } from "../config/database.js";
+import { redisRateLimit } from "../services/redisService.js";
+import { createHash } from "node:crypto";
 
 export function securityHeaders(_req, res, next) {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -43,18 +45,37 @@ export function preventQueryOperatorInjection(req, res, next) {
 const attempts = new Map();
 export const rateLimit =
   (max = 30, windowMs = 60000) =>
-  (req, res, next) => {
-    const key = `${req.ip}:${req.method}:${req.baseUrl}${req.path}`,
-      now = Date.now(),
-      entry = attempts.get(key);
+  async (req, res, next) => {
+    const rawKey = `${req.ip}:${req.method}:${req.baseUrl}${req.path}`;
+    const key = createHash("sha256").update(rawKey).digest("hex").slice(0, 32);
+
+    try {
+      const shared = await redisRateLimit(key, max, windowMs);
+      if (shared) {
+        res.set("RateLimit-Limit", String(max));
+        res.set("RateLimit-Remaining", String(shared.remaining));
+        if (!shared.allowed) {
+          res.set("Retry-After", String(shared.retryAfter));
+          return res.status(429).json({ error: { code: "RATE_LIMITED" } });
+        }
+        return next();
+      }
+    } catch {
+      // Redis is optional. Continue with the local limiter below.
+    }
+
+    const now = Date.now();
+    const entry = attempts.get(rawKey);
     if (!entry || entry.reset < now) {
-      attempts.set(key, { count: 1, reset: now + windowMs });
+      attempts.set(rawKey, { count: 1, reset: now + windowMs });
       return next();
     }
-    if (entry.count >= max)
+    if (entry.count >= max) {
+      res.set("Retry-After", String(Math.max(1, Math.ceil((entry.reset - now) / 1000))));
       return res.status(429).json({ error: { code: "RATE_LIMITED" } });
+    }
     entry.count++;
-    next();
+    return next();
   };
 export const requireDatabase = (req, res, next) =>
   req.path === "/health" ||

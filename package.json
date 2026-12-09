@@ -25,6 +25,7 @@
     "paytmchecksum": "^1.5.1",
     "react": "latest",
     "react-dom": "latest",
+    "redis": "^6.4.0",
     "vite": "latest",
     "zod": "latest"
   }
