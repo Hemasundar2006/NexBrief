@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import './logo.css';
+import './landing-experience.css';
 import WaitlistSection from './WaitlistSection.jsx';
 
 export default function LandingFooter({ includeWaitlist = true }) {

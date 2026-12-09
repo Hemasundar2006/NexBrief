@@ -1,5 +1,7 @@
-.nexbrief-logo-mark{display:block;width:38px;height:28px;object-fit:contain;background:transparent;border-radius:0;box-shadow:none}
-.ws-rail-brand .nexbrief-logo-mark{width:36px;height:26px}
-.main-admin-nav-brand .nexbrief-logo-mark,.platform-brand .nexbrief-logo-mark{display:inline-block;width:32px;height:24px;vertical-align:middle;margin-right:8px}
-.auth-brand .nexbrief-logo-mark{width:38px;height:28px;margin-right:9px}
-@media(max-width:650px){.nexbrief-logo-mark{width:34px;height:24px}}
+.nexbrief-logo-mark{display:block;width:38px;height:38px;object-fit:cover;background:#fff;border-radius:50%;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+.ws-rail-brand .nexbrief-logo-mark{width:36px;height:36px}
+.main-admin-nav-brand .nexbrief-logo-mark,.platform-brand .nexbrief-logo-mark{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:8px}
+.auth-brand .nexbrief-logo-mark{width:38px;height:38px;margin-right:9px}
+.platform-side>.platform-brand:not(:has(.nexbrief-logo-mark)){font-size:0;display:flex;align-items:center;gap:8px}
+.platform-side>.platform-brand:not(:has(.nexbrief-logo-mark))::before{content:"";display:inline-block;width:32px;height:32px;border-radius:50%;background:#fff url('/images/nexbrief-logo.png') center/cover no-repeat;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+@media(max-width:650px){.nexbrief-logo-mark{width:34px;height:34px}.ws-rail-brand .nexbrief-logo-mark{width:32px;height:32px}}
