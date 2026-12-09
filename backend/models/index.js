@@ -560,7 +560,8 @@ WaitlistSchema.index({ email: 1 }, { unique: true });
 const FeedbackSchema = new Schema({
   waitlistId: { type: Schema.Types.ObjectId, ref: "Waitlist", index: true },
   userId: { type: Schema.Types.ObjectId, ref: "User", index: true },
-  source: { type: String, enum: ["member", "paid-landing"], default: "member" },
+  source: { type: String, enum: ["member", "paid-landing", "contextual"], default: "member" },
+  context: { type: String, enum: ["outbound", "inbound", "ai-drafts", "lead-saved", "general"] },
   planAtSubmission: { type: String, enum: ["free", "pro", "plus"] },
   email: { type: String, required: true, lowercase: true, trim: true },
   difficulty: { type: String, required: true, maxlength: 1000 },

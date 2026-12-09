@@ -10,6 +10,7 @@ import { sendBetaAccessEmail } from '../services/smtpService.js';
 const router = Router();
 const waitlistSchema = z.object({ name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(254), profession: z.enum(['web-developer', 'video-editor', 'creative']), monthlyClientVolume: z.string().trim().min(1).max(80), currentMethod: z.string().trim().min(2).max(160), heardFrom: z.string().trim().min(2).max(160), expectedUse: z.string().trim().min(2).max(1000), consent: z.literal(true) });
 const feedbackSchema = z.object({ difficulty: z.string().trim().min(2).max(1000), dislikedFeature: z.string().trim().min(2).max(1000), desiredFeature: z.string().trim().min(2).max(1000), recommend: z.enum(['yes', 'maybe', 'no']) });
+const contextualFeedbackSchema = feedbackSchema.extend({ context: z.enum(['outbound', 'inbound', 'ai-drafts', 'lead-saved', 'general']).default('general') });
 
 router.get('/waitlist/count', asyncHandler(async (_req, res) => {
   const [submitted, capacity] = await Promise.all([WaitlistModel.countDocuments({ status: { $ne: 'rejected' } }), Promise.resolve(Number(process.env.WAITLIST_CAPACITY || 100))]);
@@ -49,6 +50,18 @@ router.post('/feedback/paid', requireAuth, rateLimit(5, 3600000), asyncHandler(a
   res.status(201).json({ data: { id: row._id, submitted: true } });
 }));
 
+router.post('/feedback/contextual', requireAuth, rateLimit(3, 7 * 86400000), asyncHandler(async (req, res) => {
+  const parsed = contextualFeedbackSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Please answer each feedback question.' } });
+  const [user, workspace] = await Promise.all([
+    UserModel.findById(req.user.id).select('email').lean(),
+    WorkspaceModel.findById(req.user.workspaceId).select('plan subscriptionId expiresAt').lean(),
+  ]);
+  if (!user) return res.status(404).json({ error: { code: 'ACCOUNT_NOT_FOUND', message: 'Account not found.' } });
+  const row = await FeedbackModel.create({ ...parsed.data, email: user.email, userId: req.user.id, source: 'contextual', planAtSubmission: workspace ? effectiveWorkspacePlan(workspace) : 'free' });
+  res.status(201).json({ data: { id: row._id, submitted: true } });
+}));
+
 router.get('/admin/waitlist', requireAuth, asyncHandler(async (req, res) => {
   if (!req.user.platformOwner) return res.status(403).json({ error: { code: 'PLATFORM_OWNER_REQUIRED' } });
   const rows = await WaitlistModel.find({}).sort({ createdAt: -1 }).limit(500).lean();
@@ -72,6 +85,12 @@ router.get('/admin/feedback', requireAuth, asyncHandler(async (req, res) => {
   if (!req.user.platformOwner) return res.status(403).json({ error: { code: 'PLATFORM_OWNER_REQUIRED' } });
   const rows = await FeedbackModel.find({}).sort({ createdAt: -1 }).limit(500).lean();
   res.json({ data: rows });
+}));
+
+router.get('/feedback/public', asyncHandler(async (_req, res) => {
+  const rows = await FeedbackModel.find({ status: 'completed' }).sort({ updatedAt: -1 }).limit(12).populate('userId', 'serviceRole').lean();
+  const labels = { 'web-developer': 'Web developer', 'video-editor': 'Video editor', creative: 'Independent creative' };
+  res.json({ data: rows.map(row => ({ initials: 'NB', role: labels[row.userId?.serviceRole] || 'NexBrief member', title: 'Member feedback', quote: row.desiredFeature, label: 'Verified feedback' })) });
 }));
 router.patch('/admin/feedback/:id', requireAuth, asyncHandler(async (req, res) => {
   if (!req.user.platformOwner) return res.status(403).json({ error: { code: 'PLATFORM_OWNER_REQUIRED' } });

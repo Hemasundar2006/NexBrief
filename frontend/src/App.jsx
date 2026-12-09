@@ -25,6 +25,7 @@ import AIDraftComposer from './AIDraftComposer';
 import { MemberUpdates, NotificationBell } from './MemberAnnouncements';
 import { WorkspaceSkeleton } from './SkeletonLoader';
 import UpgradePrompt from './UpgradePrompt';
+import FeedbackPrompt from './FeedbackPrompt';
 
 const navGroups = [
   { id: 'overview', title: 'Overview', Icon: LayoutDashboard, caption: 'Your important client work in one place.', links: [['Overview', 'leads:read']] },
@@ -107,7 +108,9 @@ function WorkspaceTour({ open, onNavigate, onFinish, steps: tourSteps }) {
 export default function App() {
   const [page, setPage] = useState('Overview'), [railSection, setRailSection] = useState('overview'), [drawer, setDrawer] = useState(false), [accountMenu, setAccountMenu] = useState(false), [user, setUser] = useState(null), [leads, setLeads] = useState([]), [clients, setClients] = useState([]), [proposals, setProposals] = useState([]), [activities, setActivities] = useState([]), [drafts, setDrafts] = useState([]), [selectedLead, setSelectedLead] = useState(''), [draft, setDraft] = useState(''), [draftKind, setDraftKind] = useState('outreach'), [search, setSearch] = useState(''), [leadDate, setLeadDate] = useState(''), [leadPage, setLeadPage] = useState(1), [dialog, setDialog] = useState(null), [toast, setToast] = useState(''), [error, setError] = useState(''), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [maintenanceAlert, setMaintenanceAlert] = useState(null), [signoutConfirm, setSignoutConfirm] = useState(null);
   const [upgradePrompt, setUpgradePrompt] = useState(null);
+  const [feedbackPrompt, setFeedbackPrompt] = useState(null);
   const upgradeActiveSeconds = useRef(0);
+  const inboundLeadCount = useRef(null);
   const [paymentOfferId, setPaymentOfferId] = useState('');
   const currency = user?.workspace?.currency || 'USD';
   const [tourOpen, setTourOpen] = useState(false);
@@ -138,6 +141,9 @@ export default function App() {
       const incoming = [leadResult, ...remaining].flatMap(page => page.data || []).map(lead => ({ ...lead, id: String(lead._id || lead.id) }));
       const visibleLeads = (access?.serviceRole || access?.workspace?.profession) === 'video-editor' ? incoming : scopedLeads(incoming, access?.serviceRole || access?.workspace?.profession || 'custom-service');
       setLeads(visibleLeads);
+      const inboundCount = visibleLeads.filter(lead => String(lead.source || '').toLowerCase() === 'inbound').length;
+      if (!initial && inboundLeadCount.current !== null && inboundCount > inboundLeadCount.current) window.dispatchEvent(new CustomEvent('nexbrief:feedback-needed', { detail: { context: 'inbound' } }));
+      inboundLeadCount.current = inboundCount;
       setProposals((proposalResult.data || []).map(item => ({ ...item, id: String(item._id || item.id), leadId: String(item.leadId) })).filter(item=>visibleLeads.some(lead=>lead.id===item.leadId)));
       setDrafts(draftResult.data || []);
       setClients(clientResult.data || []);
@@ -149,6 +155,22 @@ export default function App() {
     if (!user || user.platformOwner || previewMode) return;
     api('/product-events', { method: 'POST', body: JSON.stringify({ event, source, feature }) }).catch(() => {});
   }, [user]);
+  const feedbackStorageKey = `nexbrief_feedback_prompt_last_shown_${user?._id || user?.id || user?.email || 'member'}`;
+  const feedbackIsSafe = useCallback(() => {
+    if (!user || user.platformOwner || previewMode || busy || dialog || drawer || accountMenu || maintenanceAlert || signoutConfirm || loading || document.visibilityState !== 'visible') return false;
+    const active = document.activeElement;
+    return !(active && active.matches?.('input, textarea, select, [contenteditable="true"]'));
+  }, [user, previewMode, busy, dialog, drawer, accountMenu, maintenanceAlert, signoutConfirm, loading]);
+  const requestFeedbackPrompt = useCallback((context = 'general') => {
+    if (!user || user.platformOwner || feedbackPrompt) return;
+    const lastShown = Number(localStorage.getItem(feedbackStorageKey) || 0);
+    if (Date.now() - lastShown < 7 * 86400000) return;
+    window.setTimeout(() => {
+      if (!feedbackIsSafe() || feedbackPrompt) return;
+      localStorage.setItem(feedbackStorageKey, String(Date.now()));
+      setFeedbackPrompt({ context });
+    }, 1200);
+  }, [user, feedbackPrompt, feedbackStorageKey, feedbackIsSafe]);
   const upgradeIsSafe = useCallback(() => {
     if (!user || user.platformOwner || previewMode || !['free', 'trial'].includes(String(user?.workspace?.plan || 'free').toLowerCase())) return false;
     if (busy || dialog || drawer || accountMenu || tourOpen || maintenanceAlert || signoutConfirm || loading || document.visibilityState !== 'visible') return false;
@@ -180,6 +202,11 @@ export default function App() {
     window.addEventListener('nexbrief:upgrade-converted', handleUpgradeConverted);
     return () => { window.removeEventListener('nexbrief:upgrade-needed', handleUpgradeNeeded); window.removeEventListener('nexbrief:upgrade-converted', handleUpgradeConverted); };
   }, [requestUpgradePrompt, trackUpgradeEvent]);
+  useEffect(() => {
+    const handleFeedbackNeeded = event => requestFeedbackPrompt(event?.detail?.context || 'general');
+    window.addEventListener('nexbrief:feedback-needed', handleFeedbackNeeded);
+    return () => window.removeEventListener('nexbrief:feedback-needed', handleFeedbackNeeded);
+  }, [requestFeedbackPrompt]);
   useEffect(() => { if (!toast) return; const timeout = setTimeout(() => setToast(''), 4500); return () => clearTimeout(timeout); }, [toast]);
   useEffect(() => {
     const handleMaintenance = (event) => {
@@ -356,7 +383,7 @@ export default function App() {
         {false && page === 'Proposals' && <section className="ws-card"><SectionHeader title="Proposals" description={`${proposals.length} proposals · scope, timeline, and client decision`} /><div className="ws-proposals">{proposals.map(proposal => { const lead = leads.find(item => item.id === proposal.leadId); return <article className="ws-proposal" key={proposal.id}><div className="ws-proposal-heading"><span className="ws-proposal-icon"><FileText size={19} /></span><span className="ws-proposal-title"><strong>{proposal.title}</strong><small>{lead?.company || 'Client record'}{proposal.timeline ? ` · ${proposal.timeline}` : ''}</small></span><span className="ws-proposal-amount">{money(proposal.amount, proposal.currency)}</span></div><div className="ws-proposal-data"><div><span>CLIENT</span><strong>{lead?.name || 'Unavailable'}</strong></div><div><span>DEPOSIT</span><strong>{money(proposal.deposit, proposal.currency)}</strong></div><label><span>PROPOSAL STATUS</span><select disabled={!can(user, 'proposals:write') || busy} aria-label={`Status of ${proposal.title}`} value={proposal.status} onChange={event => setProposal(proposal, event.target.value)}>{proposalStatuses.map(status => <option key={status}>{status}</option>)}</select></label></div></article> })}{!proposals.length && <Empty Icon={FileText} title="Your proposal tracker is ready" description="Create a proposal from a qualified lead, then track whether the client has reviewed or accepted it." action={can(user, 'proposals:write') ? 'Create a proposal' : null} onAction={() => setDialog('proposal')} />}</div><p className="ws-muted ws-page-note">Proposal status is tracked here. Sending proposals by email or collecting an e-signature is not connected.</p></section>}
         {false && page === 'Payments' && <section className="ws-card"><SectionHeader title="Deposits & payments" description="Update the payment record as funds are requested, received, or refunded." /><div className="ws-proposals">{proposals.map(proposal => { const lead = leads.find(item => item.id === proposal.leadId); return <article className="ws-proposal" key={proposal.id}><div className="ws-proposal-heading"><span className="ws-proposal-icon"><WalletCards size={19} /></span><span className="ws-proposal-title"><strong>{proposal.title}</strong><small>{lead?.company || 'Client record'} · {lead?.name || 'Lead unavailable'}</small></span><span className="ws-proposal-amount">{money(proposal.amount, proposal.currency)}</span></div><div className="ws-proposal-data"><div><span>DEPOSIT EXPECTED</span><strong>{money(proposal.deposit, proposal.currency)}</strong></div><div><span>PROPOSAL</span><strong>{proposal.status}</strong></div><label><span>PAYMENT STATUS</span><select disabled={!can(user, 'payments:read') || busy} aria-label={`Payment status for ${proposal.title}`} value={proposal.paymentStatus} onChange={event => setPayment(proposal, event.target.value)}>{paymentStatuses.map(status => <option key={status}>{status}</option>)}</select></label></div></article> })}{!proposals.length && <Empty Icon={WalletCards} title="Payment tracking starts with a proposal" description="Create a proposal to record the expected deposit and update payment status as the client pays." action={can(user, 'proposals:write') ? 'Create a proposal' : null} onAction={() => setDialog('proposal')} />}</div><p className="ws-muted ws-page-note">Payments are marked manually. No money is collected by NexBrief yet.</p></section>}
         {!video && page === 'AI drafts' && <div className="ws-ai-layout"><section className="ws-card ws-ai-card"><SectionHeader title="Prepare a client message" description="A starting draft based on the lead. You decide what to send." /><div className="ws-ai-controls"><label>Choose a client<select value={selectedLead} onChange={event => setSelectedLead(event.target.value)}><option value="">Select a lead</option>{leads.map(lead => <option key={lead.id} value={lead.id}>{lead.company} · {lead.name}</option>)}</select></label><label>Message type<select value={draftKind} onChange={event => setDraftKind(event.target.value)}><option value="outreach">First outreach</option><option value="followup">Follow-up</option><option value="proposal">Proposal introduction</option></select></label><button className="ws-button ws-primary" disabled={!selectedLead || busy || !canDraft} onClick={() => makeDraft(leads.find(lead => lead.id === selectedLead), draftKind)}>{busy ? <span className="ws-spinner" /> : <Sparkles size={16} />}Create draft</button></div><div className="ws-draft-area">{draft ? <textarea aria-label="Review and edit your draft" value={draft} onChange={event => setDraft(event.target.value)} /> : <div className="ws-draft-placeholder"><span><WandSparkles size={22} /></span><strong>Your draft appears here</strong><p>Choose a client and message type to prepare a draft.</p></div>}</div>{draft && <div className="ws-draft-footer"><span>Review and edit it before sending.</span><button className="ws-button ws-secondary" onClick={() => navigator.clipboard?.writeText(draft).then(() => setToast('Draft copied to clipboard.')).catch(() => setToast('Could not access your clipboard.'))}>Copy draft</button></div>}{drafts.length > 0 && <div className="ws-saved-drafts"><strong>Saved drafts</strong>{drafts.slice(0, 8).map(saved => { const lead = leads.find(item => item.id === String(saved.leadId)); return <button key={saved._id} onClick={() => { setDraft(saved.content); setSelectedLead(String(saved.leadId)); setDraftKind(saved.kind); }}><span><b>{lead?.company || 'Client message'}</b><small>{saved.kind} · {saved.createdAt ? dateLabel(saved.createdAt) : 'Saved draft'}</small></span><ArrowRight size={14} /></button> })}</div>}<p className="ws-muted ws-page-note">Live AI requires the latest AI consent and a configured provider. Messages are not sent automatically.</p></section><aside className="ws-card ws-ai-side"><span className="ws-ai-side-icon"><ShieldCheck size={18} /></span><span className="ws-eyebrow">YOU ARE IN CONTROL</span><h2>Drafted with context. Sent by you.</h2><p>Keep your message personal and fact checked before you send it to a client.</p><ul><li><Check size={15} />Mention a real detail</li><li><Check size={15} />Make the next step clear</li><li><Check size={15} />Review every detail</li></ul><button onClick={() => go('Settings')}>Review AI preferences<ArrowRight size={15} /></button></aside></div>}
-        {page === 'Outbound discovery' && <OutboundDiscovery serviceRole={serviceRole} onToast={setToast} onError={setError} />}
+        {page === 'Outbound discovery' && <OutboundDiscovery serviceRole={serviceRole} onToast={setToast} onError={setError} onFeatureUsed={() => requestFeedbackPrompt('outbound')} />}
         {page === 'Updates' && <MemberUpdates preview={previewMode} />}{page === 'Billing' && <BillingPage user={user} />}{page === 'Usage' && <UsagePage user={user} />}{page === 'Settings' && (previewMode ? <section className="ws-card ws-preview-settings"><ShieldCheck size={25} /><h2>Your workspace settings</h2><p>Sign in to manage privacy preferences and your workspace details.</p><a className="ws-button ws-primary" href="/sign-in">Sign in <ArrowRight size={16} /></a></section> : <><WorkspaceSettings user={user} onSave={async data => { const result = await mutate(() => api('/privacy/workspace', { method: 'PATCH', body: JSON.stringify(data) })); setUser(current => ({ ...current, workspace: result?.data || { ...current.workspace, ...data } })); setToast('Workspace settings saved.'); }} onUserChange={setUser} /><PlanCard plan={user?.workspace?.plan || 'free'} /><MemberPrivacyPanel user={user} /></>)}
       </div><footer className="ws-footer"><button type="button" className="ws-footer-brand-btn" onClick={() => go('Overview')}><img className="nexbrief-logo-mark" src="/images/nexbrief-logo.png" alt="" aria-hidden="true" /><b>nexbrief.</b></button><span>Your client work, moving.</span><button onClick={() => go('Settings')}>Settings <ArrowRight size={13} /></button></footer>
     </main>
@@ -415,6 +442,7 @@ export default function App() {
     </div>}
     {dialog && <Dialog title={dialog === 'proposal' ? `${profile.label} proposal` : dialog.lead ? 'Edit lead details' : `Add a ${profile.shortLabel.toLowerCase()} lead`} onClose={() => setDialog(null)}>{dialog === 'proposal' ? <ProposalForm leads={leads} currency={currency} onSave={saveProposal} /> : <LeadForm key={dialog.lead?.id || 'new'} lead={dialog.lead} currency={currency} serviceRole={serviceRole} onSave={saveLead} />}</Dialog>}
     <UpgradePrompt prompt={upgradePrompt} onTrack={trackUpgradeEvent} onClose={() => setUpgradePrompt(null)} onUpgrade={() => { setUpgradePrompt(null); go('Billing'); }} />
+    <FeedbackPrompt prompt={feedbackPrompt} onClose={() => setFeedbackPrompt(null)} onSubmitted={() => setToast('Thanks. Your feedback was sent to the NexBrief team.')} />
     {toast && <div role="status" className="ws-toast">{toast}<button aria-label="Dismiss" onClick={() => setToast('')}><X size={16} /></button></div>}
   </div>;
 }

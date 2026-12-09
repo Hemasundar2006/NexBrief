@@ -37,7 +37,7 @@ function savedIdsForSearch(jobId) {
   }
 }
 
-export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web-developer' }) {
+export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, serviceRole = 'web-developer' }) {
   const isVideoEditor = serviceRole === 'video-editor';
   const [form, setForm] = useState(initialSearch);
   const [items, setItems] = useState([]);
@@ -101,6 +101,7 @@ export default function OutboundDiscovery({ onToast, onError, serviceRole = 'web
         await refreshUsage();
         const foundCount = current.data.resultCount || 0;
         onToast(`${foundCount} ${isVideoEditor ? 'potential editing clients' : 'businesses'} found. ${foundCount} discovery credits used.`);
+        onFeatureUsed?.();
       } else {
         onError(current.data.errorMessage || 'The search is taking longer than expected. Try again shortly.');
       }
