@@ -20,6 +20,7 @@ import publicInvoiceRoutes from './routes/publicInvoiceRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import manualSubscriptionRoutes from "./routes/manualSubscriptionRoutes.js";
+import productEventRoutes from "./routes/productEventRoutes.js";
 import {
   getPlatformSettings,
   isMaintenanceActive,
@@ -223,6 +224,7 @@ app.use("/api", announcementRoutes);
 // enforce their own authentication inside waitlistRoutes.
 app.use("/api", waitlistRoutes);
 app.use("/api", manualSubscriptionRoutes);
+app.use("/api/product-events", productEventRoutes);
 app.use("/api/leads", leadRoutes);
 import clientRoutes from "./routes/clientRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Activity, ArrowDown, ArrowRight, BarChart3, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, Clock3, FileText, Globe2, LayoutDashboard, LockKeyhole, LogOut, Mail, MapPinned, Menu, MoreHorizontal, PackageOpen, PlugZap, Plus, Route, Search, Settings, ShieldCheck, Sparkles, Upload, Users, WalletCards, WandSparkles, X, Zap } from 'lucide-react';
 import { api, authToken } from './api';
@@ -24,6 +24,7 @@ import OutboundQueue from './OutboundQueue';
 import AIDraftComposer from './AIDraftComposer';
 import { MemberUpdates, NotificationBell } from './MemberAnnouncements';
 import { WorkspaceSkeleton } from './SkeletonLoader';
+import UpgradePrompt from './UpgradePrompt';
 
 const navGroups = [
   { id: 'overview', title: 'Overview', Icon: LayoutDashboard, caption: 'Your important client work in one place.', links: [['Overview', 'leads:read']] },
@@ -105,6 +106,8 @@ function WorkspaceTour({ open, onNavigate, onFinish, steps: tourSteps }) {
 
 export default function App() {
   const [page, setPage] = useState('Overview'), [railSection, setRailSection] = useState('overview'), [drawer, setDrawer] = useState(false), [accountMenu, setAccountMenu] = useState(false), [user, setUser] = useState(null), [leads, setLeads] = useState([]), [clients, setClients] = useState([]), [proposals, setProposals] = useState([]), [activities, setActivities] = useState([]), [drafts, setDrafts] = useState([]), [selectedLead, setSelectedLead] = useState(''), [draft, setDraft] = useState(''), [draftKind, setDraftKind] = useState('outreach'), [search, setSearch] = useState(''), [leadDate, setLeadDate] = useState(''), [leadPage, setLeadPage] = useState(1), [dialog, setDialog] = useState(null), [toast, setToast] = useState(''), [error, setError] = useState(''), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [maintenanceAlert, setMaintenanceAlert] = useState(null), [signoutConfirm, setSignoutConfirm] = useState(null);
+  const [upgradePrompt, setUpgradePrompt] = useState(null);
+  const upgradeActiveSeconds = useRef(0);
   const [paymentOfferId, setPaymentOfferId] = useState('');
   const currency = user?.workspace?.currency || 'USD';
   const [tourOpen, setTourOpen] = useState(false);
@@ -120,6 +123,7 @@ export default function App() {
   })) : navGroups;
   const displayPage = target => (video && { Leads: 'Inbound enquiries', Proposals: 'Package offers', 'Service templates': 'Packages', 'AI drafts': 'Creator outreach' }[target]) || displayTitleFor[target] || target;
   const tourStorageKey = `nexbrief_workspace_tour_v1_${user?._id || user?.id || user?.email || 'member'}`;
+  const upgradeStorageKey = `nexbrief_upgrade_prompt_last_shown_${user?._id || user?.id || user?.email || 'member'}`;
   useEffect(() => { if (user && !user.platformOwner && !previewMode && localStorage.getItem(tourStorageKey) !== 'complete') setTourOpen(true); }, [user?._id, user?.id, user?.email, user?.platformOwner, tourStorageKey]);
   const load = useCallback(async (initial = false) => {
     setLoading(true); setError('');
@@ -141,6 +145,41 @@ export default function App() {
     finally { setLoading(false); }
   }, [user]);
   useEffect(() => { load(true); }, []);
+  const trackUpgradeEvent = useCallback((event, source = 'timer', feature) => {
+    if (!user || user.platformOwner || previewMode) return;
+    api('/product-events', { method: 'POST', body: JSON.stringify({ event, source, feature }) }).catch(() => {});
+  }, [user]);
+  const upgradeIsSafe = useCallback(() => {
+    if (!user || user.platformOwner || previewMode || !['free', 'trial'].includes(String(user?.workspace?.plan || 'free').toLowerCase())) return false;
+    if (busy || dialog || drawer || accountMenu || tourOpen || maintenanceAlert || signoutConfirm || loading || document.visibilityState !== 'visible') return false;
+    if (['Outbound discovery', 'AI drafts', 'Leads'].includes(page)) return false;
+    const active = document.activeElement;
+    return !(active && active.matches?.('input, textarea, select, button, [contenteditable="true"]'));
+  }, [user, previewMode, busy, dialog, drawer, accountMenu, tourOpen, maintenanceAlert, signoutConfirm, loading, page]);
+  const requestUpgradePrompt = useCallback((source = 'timer', feature) => {
+    if (!['free', 'trial'].includes(String(user?.workspace?.plan || 'free').toLowerCase())) return;
+    const lastShown = Number(localStorage.getItem(upgradeStorageKey) || 0);
+    if (Date.now() - lastShown < 86400000 || upgradePrompt) return;
+    if (!upgradeIsSafe()) return;
+    localStorage.setItem(upgradeStorageKey, String(Date.now()));
+    setUpgradePrompt({ source, feature });
+  }, [user, upgradeStorageKey, upgradePrompt, upgradeIsSafe]);
+  useEffect(() => {
+    if (!user || user.platformOwner || previewMode || !['free', 'trial'].includes(String(user?.workspace?.plan || 'free').toLowerCase())) return undefined;
+    const timer = setInterval(() => {
+      const active = document.visibilityState === 'visible' && !document.hidden && !busy && !dialog && !drawer && !accountMenu && !tourOpen && !maintenanceAlert && !signoutConfirm && !['Outbound discovery', 'AI drafts', 'Leads'].includes(page);
+      if (active) upgradeActiveSeconds.current += 1;
+      if (upgradeActiveSeconds.current >= 300 && upgradeIsSafe()) { requestUpgradePrompt('timer'); clearInterval(timer); }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [user, previewMode, busy, dialog, drawer, accountMenu, tourOpen, maintenanceAlert, signoutConfirm, page, requestUpgradePrompt]);
+  useEffect(() => {
+    const handleUpgradeNeeded = event => requestUpgradePrompt(event?.detail?.source || 'limit', event?.detail?.feature);
+    window.addEventListener('nexbrief:upgrade-needed', handleUpgradeNeeded);
+    const handleUpgradeConverted = () => trackUpgradeEvent('conversion', 'timer');
+    window.addEventListener('nexbrief:upgrade-converted', handleUpgradeConverted);
+    return () => { window.removeEventListener('nexbrief:upgrade-needed', handleUpgradeNeeded); window.removeEventListener('nexbrief:upgrade-converted', handleUpgradeConverted); };
+  }, [requestUpgradePrompt, trackUpgradeEvent]);
   useEffect(() => { if (!toast) return; const timeout = setTimeout(() => setToast(''), 4500); return () => clearTimeout(timeout); }, [toast]);
   useEffect(() => {
     const handleMaintenance = (event) => {
@@ -375,6 +414,7 @@ export default function App() {
       </div>
     </div>}
     {dialog && <Dialog title={dialog === 'proposal' ? `${profile.label} proposal` : dialog.lead ? 'Edit lead details' : `Add a ${profile.shortLabel.toLowerCase()} lead`} onClose={() => setDialog(null)}>{dialog === 'proposal' ? <ProposalForm leads={leads} currency={currency} onSave={saveProposal} /> : <LeadForm key={dialog.lead?.id || 'new'} lead={dialog.lead} currency={currency} serviceRole={serviceRole} onSave={saveLead} />}</Dialog>}
+    <UpgradePrompt prompt={upgradePrompt} onTrack={trackUpgradeEvent} onClose={() => setUpgradePrompt(null)} onUpgrade={() => { setUpgradePrompt(null); go('Billing'); }} />
     {toast && <div role="status" className="ws-toast">{toast}<button aria-label="Dismiss" onClick={() => setToast('')}><X size={16} /></button></div>}
   </div>;
 }
