@@ -39,7 +39,23 @@ if [ -L "$AGENT_REACH_BIN" ] || [ -e "$AGENT_REACH_BIN" ]; then
   rm -f "$AGENT_REACH_BIN"
 fi
 if [ -x "$UV_AGENT_BIN" ]; then
-  cp -L "$UV_AGENT_BIN" "$AGENT_REACH_BIN"
+  SITE_PACKAGES="$(find "$PROJECT_DIR/.agent-tools/agent-reach/lib" -type d -name site-packages -print -quit 2>/dev/null || true)"
+  cat > "$AGENT_REACH_BIN" <<'LAUNCHER'
+#!/bin/sh
+set -eu
+BASE="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd -P)"
+PYTHON="$BASE/.agent-tools/agent-reach/bin/python"
+if [ ! -x "$PYTHON" ]; then
+  PYTHON="$(find "$BASE/.agent-python" -type f -name 'python3.12' -perm -u+x -print -quit 2>/dev/null || true)"
+fi
+SITE_PACKAGES="$(find "$BASE/.agent-tools/agent-reach/lib" -type d -name site-packages -print -quit 2>/dev/null || true)"
+if [ -z "$PYTHON" ] || [ ! -x "$PYTHON" ]; then
+  echo "Agent-Reach Python runtime is missing." >&2
+  exit 127
+fi
+export PYTHONPATH="$SITE_PACKAGES${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PYTHON" -m agent_reach.cli "$@"
+LAUNCHER
   chmod +x "$AGENT_REACH_BIN"
 fi
 if [ ! -x "$AGENT_REACH_BIN" ]; then
