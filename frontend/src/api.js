@@ -1,5 +1,6 @@
-// Both the Vite development server and Vercel proxy /api to the backend.
-const API_URL='/api';
+// Local development uses Vite's /api proxy. Production can point directly to
+// the deployed AppSail URL by setting VITE_API_BASE_URL in Vercel.
+const API_URL=(import.meta.env.VITE_API_BASE_URL||'/api').replace(/\/$/,'');
 let accessToken=null;
 localStorage.removeItem('nexbrief_access_token');
 export const authToken={get:()=>accessToken,set:token=>{accessToken=token},clear:()=>{accessToken=null}};

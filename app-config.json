@@ -1,0 +1,8 @@
+{
+  "command": "npm run server:start",
+  "build_path": ".",
+  "stack": "node24",
+  "memory": 1024,
+  "env_variables": {},
+  "catalyst_auth": false
+}

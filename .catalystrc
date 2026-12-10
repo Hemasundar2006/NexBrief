@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "project": 1,
+    "env": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "74000000000051001",
+      "name": "Nexbrief",
+      "domain": {
+        "id": "50048813430",
+        "name": "nexbrief-60090297189.development"
+      },
+      "timezone": "Asia/Kolkata",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60090297189",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}
