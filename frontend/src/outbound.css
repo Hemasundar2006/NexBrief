@@ -15,3 +15,16 @@
 .nb-search-result-count{display:flex;align-items:center;gap:8px;margin:-8px 2px 0;color:#555;font-size:13px;font-weight:600}.nb-search-result-count svg{color:#638046}
 .nb-outbound-limits{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px;border:1px solid var(--nb-line);border-radius:12px;background:#fafaf8;color:#666;font-size:12px}.nb-outbound-limits span{display:inline-flex;align-items:center;gap:5px;padding-right:12px;border-right:1px solid #deded9}.nb-outbound-limits span strong{color:#171717;font-size:15px}.nb-outbound-limits small{color:#888}@media(max-width:700px){.nb-outbound-limits{align-items:flex-start;flex-direction:column;gap:7px}.nb-outbound-limits span{padding:0;border:0}}
 .nb-contact-filter{display:flex;align-items:center;gap:10px;padding:14px 0;color:#666;font-size:12px}.nb-contact-filter select{min-width:170px;padding:9px 12px;border:1px solid #dededb;border-radius:9px;background:#fff;color:#171717;font:inherit}.nb-prospect-details .nb-contact-source{display:inline-flex;align-items:center;gap:5px;color:#666;font-size:10px;text-decoration:underline}.nb-contact-checked{color:#888;font-size:10px}@media(max-width:700px){.nb-contact-filter{justify-content:space-between}.nb-contact-filter select{min-width:0;max-width:65%}}
+.nb-outbound .ws-discovery-search-glow{animation:ws-discovery-overlay-in .24s ease both}
+.nb-outbound .ws-discovery-search-orb{position:relative;animation:ws-discovery-orb-float 1.8s ease-in-out infinite}
+.nb-outbound .ws-discovery-search-orb::before{content:"";position:absolute;inset:-9px;border:2px solid transparent;border-top-color:#171717;border-right-color:#c8f078;border-radius:50%;animation:ws-discovery-ring-spin 1s linear infinite}
+.nb-outbound .ws-discovery-search-orb::after{content:"";position:absolute;inset:-15px;border:1px solid #17171722;border-radius:50%;animation:ws-discovery-ring-pulse 1.45s ease-in-out infinite}
+.nb-outbound .ws-discovery-search-orb svg{animation:ws-discovery-icon-spin .85s linear infinite}
+.nb-outbound .ws-discovery-search-glow>strong{animation:ws-discovery-text-pulse 1.35s ease-in-out infinite}
+@keyframes ws-discovery-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes ws-discovery-orb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ws-discovery-ring-spin{to{transform:rotate(360deg)}}
+@keyframes ws-discovery-icon-spin{to{transform:rotate(360deg)}}
+@keyframes ws-discovery-ring-pulse{0%,100%{opacity:.2;transform:scale(.94)}50%{opacity:.8;transform:scale(1.06)}}
+@keyframes ws-discovery-text-pulse{0%,100%{opacity:.72}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.nb-outbound .ws-discovery-search-glow,.nb-outbound .ws-discovery-search-orb,.nb-outbound .ws-discovery-search-orb::before,.nb-outbound .ws-discovery-search-orb::after,.nb-outbound .ws-discovery-search-orb svg,.nb-outbound .ws-discovery-search-glow>strong{animation:none}}
