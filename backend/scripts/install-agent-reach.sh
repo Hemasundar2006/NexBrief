@@ -5,11 +5,12 @@ cd "$(dirname "$0")/.."
 PROJECT_DIR="$(pwd -P)"
 
 mkdir -p .agent-bin
+mkdir -p .agent-tools/bin
 export UV_UNMANAGED_INSTALL="$PROJECT_DIR/.agent-bin"
 export UV_TOOL_DIR="$PROJECT_DIR/.agent-tools"
-export UV_TOOL_BIN_DIR="$PROJECT_DIR/.agent-bin"
+export UV_TOOL_BIN_DIR="$PROJECT_DIR/.agent-tools/bin"
 export UV_PYTHON_INSTALL_DIR="$PROJECT_DIR/.agent-python"
-export PATH="$PROJECT_DIR/.agent-bin:$PATH"
+export PATH="$PROJECT_DIR/.agent-bin:$PROJECT_DIR/.agent-tools/bin:$PATH"
 # Render's python3 shim prints setup logs during interpreter inspection.
 # Restrict uv to its own Python installation so it never probes that shim.
 unset UV_NO_MANAGED_PYTHON

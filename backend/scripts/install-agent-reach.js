@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const binDir = resolve(root, "backend/.agent-bin");
 const toolDir = resolve(root, "backend/.agent-tools");
+const toolBinDir = resolve(root, "backend/.agent-tools/bin");
 const pythonDir = resolve(root, "backend/.agent-python");
 const release = "https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip";
 const localRelease = resolve(root, "backend/vendor/agent-reach.zip");
@@ -21,10 +22,11 @@ if (process.platform !== "win32") {
 } else {
   mkdirSync(binDir, { recursive: true });
   mkdirSync(toolDir, { recursive: true });
+  mkdirSync(toolBinDir, { recursive: true });
   mkdirSync(pythonDir, { recursive: true });
   const env = {
     ...process.env,
-    UV_TOOL_BIN_DIR: binDir,
+    UV_TOOL_BIN_DIR: toolBinDir,
     UV_TOOL_DIR: toolDir,
     UV_PYTHON_INSTALL_DIR: pythonDir,
     UV_PYTHON_PREFERENCE: "only-managed",
