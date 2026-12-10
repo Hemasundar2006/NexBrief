@@ -1,6 +1,8 @@
 import { findPublicContact, isBusinessWebsite } from "./publicContactService.js";
 
-const agentReachCommand = process.env.AGENT_REACH_COMMAND;
+// Catalyst bundles Agent-Reach under backend/.agent-bin during AppSail
+// predeploy. Keep an environment override for other hosting providers.
+const agentReachCommand = process.env.AGENT_REACH_COMMAND || "backend/.agent-bin/agent-reach";
 
 function splitCommand(value) {
   const parts = String(value || "").match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
