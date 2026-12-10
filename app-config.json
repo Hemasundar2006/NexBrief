@@ -5,7 +5,7 @@
   "memory": 1024,
   "env_variables": {},
   "scripts": {
-    "predeploy": "node backend/scripts/install-agent-reach.js && node backend/scripts/prepare-catalyst-build.js"
+    "predeploy": "node backend/scripts/catalyst-predeploy.js"
   },
   "catalyst_auth": false
 }
