@@ -8,6 +8,7 @@ const binDir = resolve(root, "backend/.agent-bin");
 const toolDir = resolve(root, "backend/.agent-tools");
 const pythonDir = resolve(root, "backend/.agent-python");
 const release = "https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip";
+const localRelease = resolve(root, "backend/vendor/agent-reach.zip");
 
 function run(command, args, env = process.env) {
   const result = spawnSync(command, args, { cwd: root, env, stdio: "inherit", shell: false });
@@ -47,7 +48,7 @@ if (process.platform !== "win32") {
     }
   }
   run(uv, ["python", "install", "3.12"], env);
-  run(uv, ["tool", "install", "--python", "3.12", "--force", release], env);
+  run(uv, ["tool", "install", "--python", "3.12", "--force", existsSync(localRelease) ? localRelease : release], env);
   const agent = [join(binDir, "agent-reach.exe"), join(binDir, "agent-reach")].find(existsSync);
   if (!agent) throw new Error("Agent-Reach was installed but its executable was not found.");
   run(agent, ["setup"], env);

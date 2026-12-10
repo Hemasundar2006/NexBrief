@@ -21,14 +21,24 @@ export UV_LINK_MODE=copy
 curl -fsSL https://astral.sh/uv/install.sh -o .agent-bin/install-uv.sh
 sh .agent-bin/install-uv.sh
 .agent-bin/uv python install 3.12
-.agent-bin/uv tool install --force --python 3.12 https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
+AGENT_REACH_PACKAGE="$PROJECT_DIR/vendor/agent-reach.zip"
+if [ -f "$AGENT_REACH_PACKAGE" ]; then
+  AGENT_REACH_SOURCE="$AGENT_REACH_PACKAGE"
+else
+  AGENT_REACH_SOURCE="https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip"
+fi
+.agent-bin/uv tool install --force --python 3.12 "$AGENT_REACH_SOURCE"
 AGENT_REACH_BIN="$PROJECT_DIR/.agent-bin/agent-reach"
-if [ ! -x "$AGENT_REACH_BIN" ]; then
-  UV_AGENT_BIN="$(.agent-bin/uv tool dir --bin)/agent-reach"
-  if [ -x "$UV_AGENT_BIN" ]; then
-    cp "$UV_AGENT_BIN" "$AGENT_REACH_BIN"
-    chmod +x "$AGENT_REACH_BIN"
-  fi
+UV_AGENT_BIN="$(.agent-bin/uv tool dir --bin)/agent-reach"
+# uv commonly creates a symlink in its bin directory. Remove any stale or
+# dangling launcher from a previous Windows/WSL deploy and copy a real file
+# into the AppSail bundle so it remains executable after upload.
+if [ -L "$AGENT_REACH_BIN" ] || [ -e "$AGENT_REACH_BIN" ]; then
+  rm -f "$AGENT_REACH_BIN"
+fi
+if [ -x "$UV_AGENT_BIN" ]; then
+  cp -L "$UV_AGENT_BIN" "$AGENT_REACH_BIN"
+  chmod +x "$AGENT_REACH_BIN"
 fi
 if [ ! -x "$AGENT_REACH_BIN" ]; then
   echo "Agent-Reach executable was not created in $PROJECT_DIR/.agent-bin" >&2
