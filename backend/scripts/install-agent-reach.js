@@ -4,12 +4,13 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-const binDir = resolve(root, "backend/.agent-bin");
-const toolDir = resolve(root, "backend/.agent-tools");
-const toolBinDir = resolve(root, "backend/.agent-tools/bin");
-const pythonDir = resolve(root, "backend/.agent-python");
+const targetRoot = resolve(process.env.AGENT_REACH_ROOT || join(root, "backend"));
+const binDir = resolve(targetRoot, ".agent-bin");
+const toolDir = resolve(targetRoot, ".agent-tools");
+const toolBinDir = resolve(targetRoot, ".agent-tools/bin");
+const pythonDir = resolve(targetRoot, ".agent-python");
 const release = "https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip";
-const localRelease = resolve(root, "backend/vendor/agent-reach.zip");
+const localRelease = resolve(targetRoot, "vendor/agent-reach.zip");
 
 function run(command, args, env = process.env) {
   const result = spawnSync(command, args, { cwd: root, env, stdio: "inherit", shell: false });

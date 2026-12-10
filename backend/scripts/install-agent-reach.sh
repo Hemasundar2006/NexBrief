@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-cd "$(dirname "$0")/.."
-PROJECT_DIR="$(pwd -P)"
+SCRIPT_BACKEND_DIR="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd -P)"
+PROJECT_DIR="${AGENT_REACH_ROOT:-$SCRIPT_BACKEND_DIR}"
+cd "$PROJECT_DIR"
 
 mkdir -p .agent-bin
 mkdir -p .agent-tools/bin

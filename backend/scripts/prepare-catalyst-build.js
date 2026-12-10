@@ -22,7 +22,10 @@ const copyOptions = {
       && !normalized.includes("/frontend/")
       && !normalized.endsWith("/frontend")
       && !normalized.includes("/catalyst-build/")
-      && !normalized.endsWith("/catalyst-build");
+      && !normalized.endsWith("/catalyst-build")
+      && !normalized.includes("/.agent-bin/")
+      && !normalized.includes("/.agent-tools/")
+      && !normalized.includes("/.agent-python/");
   },
 };
 
