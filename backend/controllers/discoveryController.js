@@ -79,7 +79,6 @@ async function runDiscovery(job, reservationId, contactReservationId, contactCap
         const { contactRevealed, ...payload } = business;
         const update = {
           $set: { ...payload, jobId: job._id },
-          $setOnInsert: { contactRevealed: false },
         };
         if (contactRevealed) update.$set.contactRevealed = true;
         return {
