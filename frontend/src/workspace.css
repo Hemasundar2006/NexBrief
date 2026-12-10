@@ -11,7 +11,7 @@ body:has(.workspace){min-width:320px!important;overflow:hidden;background:#f8f8f
 .ws-sidebar:hover{width:282px;box-shadow:14px 0 32px #00000012}
 .ws-tour-active .ws-sidebar{width:282px;box-shadow:14px 0 32px #00000012}.ws-tour-active .ws-nav-panel{visibility:visible;opacity:1;pointer-events:auto}
 .ws-icon-rail{display:flex;flex:0 0 58px;flex-direction:column;align-items:center;gap:8px;padding:15px 7px 12px;border-right:1px solid #ededeb;background:#fafaf9}
-.ws-rail-brand{display:grid;place-items:center;width:36px;height:36px;margin-bottom:4px;border-radius:9px}
+.ws-rail-brand{position:relative;display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;margin:0 0 4px;padding:0;overflow:hidden;border:0;border-radius:9px;background:transparent;line-height:0}
 .ws-rail-brand:hover{background:#eee}
 .ws-rail-rule{width:25px;height:1px;margin:1px 0 4px;background:#e6e6e4}
 .ws-rail-button{position:relative;display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#686865;transition:background .15s,color .15s}
