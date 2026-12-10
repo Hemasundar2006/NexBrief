@@ -5,7 +5,7 @@
   "memory": 1024,
   "env_variables": {},
   "scripts": {
-    "predeploy": "sh backend/scripts/install-agent-reach.sh"
+    "predeploy": "node backend/scripts/install-agent-reach.js"
   },
   "catalyst_auth": false
 }
