@@ -10,7 +10,7 @@
     ] }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://nexbrief-n6bu.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://nexbrief-backend-50048813430.development.catalystappsail.in/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
