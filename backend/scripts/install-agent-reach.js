@@ -28,6 +28,7 @@ if (process.platform !== "win32") {
     UV_PYTHON_INSTALL_DIR: pythonDir,
     UV_PYTHON_PREFERENCE: "only-managed",
     UV_PYTHON_DOWNLOADS: "manual",
+    UV_LINK_MODE: "copy",
   };
   let uv = "uv";
   const localUv = [

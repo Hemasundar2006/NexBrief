@@ -21,10 +21,23 @@ unset UV_NO_MANAGED_PYTHON
 unset UV_NO_PYTHON_DOWNLOADS
 export UV_PYTHON_PREFERENCE=only-managed
 export UV_PYTHON_DOWNLOADS=manual
+export UV_LINK_MODE=copy
 
 curl -fsSL https://astral.sh/uv/install.sh -o .agent-bin/install-uv.sh
 sh .agent-bin/install-uv.sh
 .agent-bin/uv python install 3.12
 .agent-bin/uv tool install --force --python 3.12 https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
-.agent-bin/agent-reach setup
-.agent-bin/agent-reach version
+AGENT_REACH_BIN="$PROJECT_DIR/.agent-bin/agent-reach"
+if [ ! -x "$AGENT_REACH_BIN" ]; then
+  UV_AGENT_BIN="$(.agent-bin/uv tool dir --bin)/agent-reach"
+  if [ -x "$UV_AGENT_BIN" ]; then
+    cp "$UV_AGENT_BIN" "$AGENT_REACH_BIN"
+    chmod +x "$AGENT_REACH_BIN"
+  fi
+fi
+if [ ! -x "$AGENT_REACH_BIN" ]; then
+  echo "Agent-Reach executable was not created in $PROJECT_DIR/.agent-bin" >&2
+  exit 127
+fi
+"$AGENT_REACH_BIN" setup
+"$AGENT_REACH_BIN" version
