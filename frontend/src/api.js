@@ -1,7 +1,7 @@
-// Local development uses Vite's /api proxy. Production defaults to Catalyst,
-// and can still be overridden with VITE_API_BASE_URL in Vercel.
-const CATALYST_API_URL='https://nexbrief-backend-50048813430.development.catalystappsail.in/api';
-export const API_URL=(import.meta.env.VITE_API_BASE_URL||(import.meta.env.DEV?'/api':CATALYST_API_URL)).replace(/\/$/,'');
+// Keep browser requests same-origin. Vite proxies /api locally and Vercel
+// rewrites /api to Catalyst in production, so the browser never makes a
+// cross-origin request that can be blocked by CORS.
+export const API_URL='/api';
 let accessToken=null;
 localStorage.removeItem('nexbrief_access_token');
 export const authToken={get:()=>accessToken,set:token=>{accessToken=token},clear:()=>{accessToken=null}};

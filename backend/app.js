@@ -35,7 +35,9 @@ app.disable("x-powered-by");
 // Render sits behind a reverse proxy; use the forwarded client IP for rate limits.
 app.set("trust proxy", 1);
 const allowedOrigins = new Set(
-  (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+  [process.env.CLIENT_ORIGIN, process.env.FRONTEND_URL, process.env.CORS_ORIGINS, "http://localhost:5173"]
+    .filter(Boolean)
+    .join(",")
     .split(",")
     .map((value) => value.trim().replace(/\/+$/, ""))
     .filter(Boolean),
