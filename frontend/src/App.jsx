@@ -28,11 +28,10 @@ import UpgradePrompt from './UpgradePrompt';
 import FeedbackPrompt from './FeedbackPrompt';
 
 const navGroups = [
-  { id: 'overview', title: 'Overview', Icon: LayoutDashboard, caption: 'Your important client work in one place.', links: [['Overview', 'leads:read']] },
+  { id: 'overview', title: 'Overview', Icon: LayoutDashboard, caption: 'Your important client work in one place.', links: [['Overview', 'leads:read'], ['Outbound discovery', 'leads:read']] },
   { id: 'journey', title: 'Client work', Icon: BriefcaseBusiness, caption: 'Manage a client from first contact to payment.', links: [['Capture leads', 'leads:read'], ['Qualify leads', 'leads:read'], ['Follow-ups', 'leads:read'], ['Sales pipeline', 'pipeline:read'], ['AI outreach', 'outreach:generate'], ['Proposals', 'proposals:read'], ['Deposits & payments', 'payments:read'], ['Service templates', 'proposals:write'], ['Analytics', 'leads:read']] },
   { id: 'clients', title: 'Clients', Icon: Users, caption: 'Keep every won client and their history together.', links: [['Clients', 'leads:read'], ['Projects', 'leads:read'], ['Tasks', 'leads:read'], ['Invoices', 'payments:read'], ['Reviews', 'leads:read']] },
   { id: 'settings', title: 'Account', Icon: Settings, caption: 'Manage your plan, limits, settings, and privacy.', links: [['Updates', null], ['Billing', null], ['Usage', null], ['Settings', 'workspace:manage'], ['Integrations', 'workspace:manage']] },
-  { id: 'growth', title: 'Growth', Icon: MapPinned, caption: 'Find public business opportunities.', links: [['Outbound discovery', 'leads:read']] },
 ];
 const titleFor = { 'Capture leads': 'Leads', 'Qualify leads': 'Qualification', 'Sales pipeline': 'Pipeline', 'AI outreach': 'AI drafts', 'Deposits & payments': 'Payments', 'Outbound discovery': 'Outbound discovery' };
 const displayTitleFor = { Leads: 'Clients', Qualification: 'Project fit', Pipeline: 'Client stages', 'AI drafts': 'AI message drafts', Payments: 'Client payments' };
