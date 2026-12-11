@@ -218,7 +218,6 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
 
       <div className="nb-outbound-limits" role="status">
         <span><strong>{usage?.data?.discoveries?.remaining ?? '—'}</strong> discoveries left today</span>
-        <span><strong>{usage?.data?.contactReveals?.remaining ?? '—'}</strong> public email/phone reveals left today</span>
         <small>{isVideoEditor ? 'Search for potential clients who publish video content.' : 'Search for businesses that fit your service.'} Limits reset tomorrow.</small>
       </div>
 
