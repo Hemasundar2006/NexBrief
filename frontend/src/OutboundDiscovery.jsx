@@ -5,9 +5,16 @@ import './outbound.css';
 
 const initialSearch = { country: 'India', state: '', city: '', category: '', serviceNeed: '', platform: '', contentType: '' };
 
+function exportText(value) {
+  if (Array.isArray(value)) return value.map(item => exportText(item)).filter(Boolean).join('; ');
+  if (value instanceof Date) return value.toISOString();
+  return String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/[\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}
+
 function safeCsvCell(value) {
-  const text = String(value ?? '');
-  const safe = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+  const text = exportText(value);
+  // Keep spreadsheet formulas disabled without changing ordinary negative numbers.
+  const safe = /^[\s]*[=+@]/.test(text) || /^[\s]*-[A-Za-z(]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
@@ -18,13 +25,18 @@ function downloadCsv(items, isVideoEditor) {
   const rows = items.map(item => isVideoEditor
     ? [item.name, item.category, item.address || item.location, (item.opportunitySignals || []).join('; '), item.suggestedService, item.publicContact?.phone, item.publicContact?.phoneSourceUrl, item.publicContact?.email, item.publicContact?.emailSourceUrl, item.publicContact?.contactFormUrl, item.publicContact?.checkedAt, item.websiteUrl]
     : [item.name, item.category, item.address || item.location, item.publicContact?.phone, item.publicContact?.phoneSourceUrl, item.publicContact?.email, item.publicContact?.emailSourceUrl, item.publicContact?.contactFormUrl, item.publicContact?.checkedAt, item.websiteUrl, item.googleMapsUrl, item.rating, item.reviewCount]);
-  const csv = '\uFEFF' + [columns, ...rows].map(row => row.map(safeCsvCell).join(',')).join('\r\n');
+  // Every row is generated from the same column list, with CRLF line endings and
+  // a UTF-8 BOM so Excel opens the file in separate, correctly aligned columns.
+  const csv = '\uFEFF' + [columns, ...rows].map(row => columns.map((_, index) => safeCsvCell(row[index])).join(',')).join('\r\n') + '\r\n';
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = isVideoEditor ? 'nexbrief-video-editing-prospects.csv' : 'nexbrief-prospects.csv';
+  link.style.display = 'none';
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function savedIdsForSearch(jobId) {
