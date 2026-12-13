@@ -1,0 +1,27 @@
+# NexBrief
+
+> NexBrief is a focused client-workspace for freelance web developers, video editors, students, and independent creatives. It helps users find opportunities, manage leads, create outreach drafts, send proposals, manage projects, and track payments.
+
+## Product
+
+- [NexBrief](https://www.nexbrief.in/): Product overview and the complete client-work workflow.
+- [Features](https://www.nexbrief.in/features): Lead management, outbound discovery, AI-assisted drafts, proposals, projects, tasks, files, and payment tracking.
+- [How it works](https://www.nexbrief.in/how-it-works): The workflow from finding an opportunity to delivering client work.
+- [Pricing](https://www.nexbrief.in/pricing): Free, Pro, and Plus plan information and usage limits.
+
+## Audiences
+
+- [For freelance web developers](https://www.nexbrief.in/): Find suitable businesses, qualify opportunities, send proposals, and manage website projects.
+- [For video editors](https://www.nexbrief.in/): Find potential editing clients, organise outreach, manage packages, revisions, files, and delivery.
+- [For students and independent creatives](https://www.nexbrief.in/start-free): Start with a free workspace and build a professional client workflow.
+
+## Trust and policies
+
+- [Testimonials](https://www.nexbrief.in/testimonials): Product feedback and examples.
+- [Founder](https://www.nexbrief.in/founder): Product and founder information.
+- [Terms](https://www.nexbrief.in/terms): Terms of use.
+- [Privacy](https://www.nexbrief.in/privacy): Privacy information and data handling.
+
+## Notes for agents
+
+NexBrief is a SaaS workspace, not a marketplace and not a source of guaranteed clients or income. Public outbound results should be reviewed by the user before contact. AI output is a draft and must be reviewed by the user before sending. Protected workspace data, client records, account pages, and API routes require authentication.

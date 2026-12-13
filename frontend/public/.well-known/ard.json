@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:www.nexbrief.in:nexbrief:product",
+      "displayName": "NexBrief product workspace",
+      "type": "text/html",
+      "url": "https://www.nexbrief.in/",
+      "description": "A client-work workspace for freelance web developers, video editors, students, and independent creatives.",
+      "representativeQueries": [
+        "How can I organise freelance leads and client projects?",
+        "What tool helps a freelancer manage proposals and payments?",
+        "How can a student start a professional client workflow?"
+      ]
+    },
+    {
+      "identifier": "urn:air:www.nexbrief.in:nexbrief:features",
+      "displayName": "NexBrief features",
+      "type": "text/html",
+      "url": "https://www.nexbrief.in/features",
+      "description": "Public overview of NexBrief lead management, outbound discovery, proposals, projects, tasks, and payment tracking.",
+      "representativeQueries": [
+        "What features does NexBrief provide for freelancers?",
+        "Can NexBrief help with outbound lead discovery?",
+        "How does NexBrief manage proposals and projects?"
+      ]
+    },
+    {
+      "identifier": "urn:air:www.nexbrief.in:nexbrief:workflow",
+      "displayName": "NexBrief workflow guide",
+      "type": "text/html",
+      "url": "https://www.nexbrief.in/how-it-works",
+      "description": "Public explanation of the workflow from finding an opportunity through follow-up, proposal, project delivery, and payment tracking.",
+      "representativeQueries": [
+        "What is the NexBrief workflow from lead to paid project?",
+        "How do freelancers follow up and send proposals in NexBrief?",
+        "How does NexBrief help organise client delivery?"
+      ]
+    },
+    {
+      "identifier": "urn:air:www.nexbrief.in:nexbrief:pricing",
+      "displayName": "NexBrief plans",
+      "type": "text/html",
+      "url": "https://www.nexbrief.in/pricing",
+      "description": "Public plan overview for NexBrief Free, Pro, and Plus workspaces.",
+      "representativeQueries": [
+        "What are the NexBrief Free, Pro, and Plus plans?",
+        "Which NexBrief plan is suitable for more outbound work?"
+      ]
+    }
+  ]
+}
