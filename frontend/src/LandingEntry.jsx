@@ -1,8 +1,10 @@
-import {useEffect,useState} from 'react';
+import {lazy,useEffect,useState} from 'react';
 import {api} from './api';
 import LandingPage from './LandingPage';
-import App from './App';
 import { WorkspaceSkeleton } from './SkeletonLoader';
+
+// Keep the authenticated workspace out of the public landing-page bundle.
+const App = lazy(() => import('./App.jsx'));
 
 export default function LandingEntry(){
   if(window.location.hostname.startsWith('app.'))return <AppEntry/>;
