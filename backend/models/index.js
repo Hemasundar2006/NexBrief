@@ -42,6 +42,7 @@ const UserSchema = new Schema(
       index: true,
     },
     lastLoginAt: Date,
+    outboundOnboardingEmailSentAt: Date,
     deletedAt: Date,
   },
   options,
