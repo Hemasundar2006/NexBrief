@@ -5,12 +5,14 @@ import { AdminBilling, AdminTransactionLedger } from './AdminBillingPages';
 import AccountSecurityForm from './AccountSecurityForm';
 import WaitlistAdmin from './WaitlistAdmin';
 import RegisteredProAccess from './RegisteredProAccess';
+import AccessCodeAdmin from './AccessCodeAdmin';
 import AdminAnnouncements from './AdminAnnouncements';
 import {api,authToken} from './api';
 import './mainAdminShell.css';
 import './admin-polish.css';
 import './admin-ledger.css';
 import './adminResponsive.css';
+import './accessCodeAdmin.css';
 
 function Maintenance({preview}){
   const [settings,setSettings]=useState({

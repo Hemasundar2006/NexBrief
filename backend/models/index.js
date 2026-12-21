@@ -596,9 +596,22 @@ const ManualSubscriptionRequestSchema = new Schema({
   reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
   reviewedAt: Date,
   approvedAt: Date,
+  accessCode: { type: String, trim: true, uppercase: true, maxlength: 40, index: true },
 }, options);
 ManualSubscriptionRequestSchema.index({ workspaceId: 1, status: 1, createdAt: -1 });
 const ManualSubscriptionRequestModel = mongoose.models.ManualSubscriptionRequest || mongoose.model("ManualSubscriptionRequest", ManualSubscriptionRequestSchema);
+const AccessCodeSchema = new Schema({
+  code: { type: String, required: true, unique: true, uppercase: true, trim: true, maxlength: 40 },
+  planId: { type: String, enum: ["pro", "plus"], required: true },
+  active: { type: Boolean, default: true, index: true },
+  maxUses: { type: Number, default: 0, min: 0 },
+  approvedUses: { type: Number, default: 0, min: 0 },
+  approvedProUses: { type: Number, default: 0, min: 0 },
+  approvedPlusUses: { type: Number, default: 0, min: 0 },
+  createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  lastUsedAt: Date,
+}, options);
+const AccessCodeModel = mongoose.models.AccessCode || mongoose.model("AccessCode", AccessCodeSchema);
 const BillingTransactionModel =
   mongoose.models.BillingTransaction ||
   mongoose.model("BillingTransaction", BillingTransactionSchema);
@@ -629,6 +642,7 @@ export {
   WaitlistModel,
   FeedbackModel,
   ManualSubscriptionRequestModel,
+  AccessCodeModel,
   SubscriptionModel,
   SubscriptionTransactionModel,
   SubscriptionWebhookModel,
