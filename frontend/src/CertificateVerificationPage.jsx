@@ -33,16 +33,18 @@ export default function CertificateVerificationPage(){
   function saveAsImage(){
     const svg=certificateRef.current?.querySelector('svg');
     if(!svg)return;
-    const source=new XMLSerializer().serializeToString(svg);
-    const image=new Image();
-    const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
-    image.onload=()=>{
-      const canvas=document.createElement('canvas'); canvas.width=1780; canvas.height=1258;
-      const context=canvas.getContext('2d'); context.fillStyle='#fff'; context.fillRect(0,0,canvas.width,canvas.height); context.drawImage(image,0,0,canvas.width,canvas.height);
-      URL.revokeObjectURL(url);
-      canvas.toBlob(blob=>{if(!blob)return;const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`${c.certificateId}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);},'image/png');
-    };
-    image.src=url;
+    const copy=svg.cloneNode(true);
+    copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    copy.setAttribute('xmlns:xlink','http://www.w3.org/1999/xlink');
+    const source=new XMLSerializer().serializeToString(copy);
+    const fileUrl=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
+    const link=document.createElement('a');
+    link.href=fileUrl;
+    link.download=`${c.certificateId}.svg`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);
   }
   return <main className="certificate-verification">
       <div className="verification-page-content">
