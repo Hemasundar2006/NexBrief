@@ -52,10 +52,10 @@ export function InternshipCertificate({record:r,url}) {
     {field(64,470,252,'CERTIFICATE ID',r.certificateId||'[Assigned on issue]')}
     {field(64,522,252,'UDYAM REGISTRATION NO.',r.udyam||'[Actual Udyam Number]')}
     <Line x={445} y={470} size={10} letterSpacing="1" fill="#655331">AUTHORIZED SIGNATURE</Line>
-    <image href={certificateSignature} x="370" y="468" width="150" height="42" preserveAspectRatio="xMidYMid meet"/>
-    <path d="M343 521H547" stroke={ink}/>
-    <Line x={445} y={540} width={205} size={14} fontWeight="600">{r.signer}</Line>
-    <Line x={445} y={557} width={205} size={11}>{r.role}</Line>
+    <image href={certificateSignature} x="355" y="472" width="180" height="50" preserveAspectRatio="xMidYMid meet"/>
+    <path d="M343 528H547" stroke={ink}/>
+    <Line x={445} y={547} width={205} size={14} fontWeight="600">{r.signer}</Line>
+    <Line x={445} y={563} width={205} size={11}>{r.role}</Line>
     {field(584,470,132,'DATE OF ISSUE',dateLabel(r.issueDate))}
     {field(584,522,132,'VERIFICATION',url?'Scan QR code':'Draft')}
     {url && <a href={url} target="_blank" rel="noreferrer" aria-label="Scan to verify this certificate"><QRCodeSVG value={url} x={726} y={458} size={100} marginSize={4} bgColor="#ffffff" fgColor="#171717"/></a>}
