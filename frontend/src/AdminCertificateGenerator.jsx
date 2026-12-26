@@ -1,5 +1,6 @@
 import {useId, useState} from 'react';
 import certificateLogo from './certificate-logo.jpeg?inline';
+import certificateSignature from './certificate-signature.png?inline';
 import {createPortal} from 'react-dom';
 import {QRCodeSVG} from 'qrcode.react';
 import {api} from './api.js';
@@ -51,11 +52,12 @@ export function InternshipCertificate({record:r,url}) {
     {field(64,470,252,'CERTIFICATE ID',r.certificateId||'[Assigned on issue]')}
     {field(64,522,252,'UDYAM REGISTRATION NO.',r.udyam||'[Actual Udyam Number]')}
     <Line y={470} size={10} letterSpacing="1" fill="#655331">AUTHORIZED SIGNATURE</Line>
+    <image href={certificateSignature} x="582" y="475" width="258" height="58" preserveAspectRatio="xMidYMid meet"/>
     <Line y={540} width={205} size={14} fontWeight="600">{r.signer}</Line>
     <Line y={557} width={205} size={11}>{r.role}</Line>
     {field(584,470,132,'DATE OF ISSUE',dateLabel(r.issueDate))}
     {field(584,522,132,'VERIFICATION',url?'Scan QR code':'Draft')}
-    {url && <a href={url}><QRCodeSVG value={url} x={726} y={458} size={100} marginSize={4}/></a>}
+    {url && <a href={url} target="_blank" rel="noreferrer" aria-label="Scan to verify this certificate"><QRCodeSVG value={url} x={726} y={458} size={100} marginSize={4} bgColor="#ffffff" fgColor="#171717"/></a>}
     <a href={url||undefined}><Line y={576} width={640} size={11}>{url||'nexbrief.in · Verification link available after issuance'}</Line></a>
     <Line y={594} size={10} fill="#555">Valid only after authorized issuance and confirmation against the issuer’s records.</Line>
   </svg>;

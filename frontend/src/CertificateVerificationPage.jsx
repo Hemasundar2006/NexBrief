@@ -19,8 +19,8 @@ export default function CertificateVerificationPage(){
     ['Udyam number',c.udyam],['Signatory',c.signer+' · '+c.role]
   ];
   return <main className="certificate-verification">
-    <div className={'verification-card '+c.status} style={{overflowWrap:'anywhere'}}>
-      NexBrief
+      <div className={'verification-card '+c.status} style={{overflowWrap:'anywhere'}}>
+      <span className="verification-brand">NEXBRIEF · INTERNSHIP PROGRAM</span>
       <h1>{c.status==='active'?'Certificate verified':'Certificate revoked'}</h1>
       <p className="verification-recipient">{c.recipient}</p>
       <div className="verification-detail">{rows.filter(([,v])=>v).flatMap(([label,value])=>[
