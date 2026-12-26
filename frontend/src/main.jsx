@@ -14,6 +14,8 @@ if (rawPath.startsWith('/proposal/')) {
   Page = lazy(() => import('./ClientReviewPage.jsx'));
 } else if (rawPath.startsWith('/client/')) {
   Page = lazy(() => import('./ClientPortalPageV2.jsx'));
+} else if (rawPath.startsWith('/verify-certificate/')) {
+  Page = lazy(() => import('./CertificateVerificationPage.jsx'));
 } else if (rawPath === "/" || rawPath === "") {
   Page = lazy(() => import("./LandingEntry.jsx"));
 } else if (rawPath === "/features") {

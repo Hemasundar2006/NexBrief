@@ -13,6 +13,7 @@ import './admin-polish.css';
 import './admin-ledger.css';
 import './adminResponsive.css';
 import './accessCodeAdmin.css';
+import AdminCertificateGenerator from './AdminCertificateGenerator';
 
 function Maintenance({preview}){
   const [settings,setSettings]=useState({
@@ -161,7 +162,7 @@ function OwnerActivity({preview}){
       .finally(()=>setLoading(false));
   },[preview]);
 
-  return <section className="main-admin-page">
+  return <><AdminCertificateGenerator preview={preview}/><section className="main-admin-page">
     <span className="platform-detail-kicker">OWNER ACTIVITY</span>
     <h1>Admin changes</h1>
     <p>See changes made to member access, maintenance settings, and platform availability.</p>
@@ -189,7 +190,7 @@ function OwnerActivity({preview}){
         <span>Member CRM activity stays inside each member workspace. Platform maintenance toggles and member status updates appear here.</span>
       </div>
     )}
-  </section>;
+  </section></>;
 }
 
 function OutboundOnboardingCampaign({preview}){

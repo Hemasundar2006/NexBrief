@@ -1,0 +1,19 @@
+.admin-certificate-page{max-width:1400px;margin:auto;padding:clamp(12px,3vw,38px)}
+.certificate-layout{display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr);gap:24px;align-items:start}
+.certificate-layout fieldset{display:grid;border:none;padding:0;margin:0;gap:12px;min-width:0}
+.certificate-layout form{background:white;padding:18px;border-radius:14px;border:1px solid #ddd}
+.certificate-layout label{display:grid;gap:5px;font-size:13px}
+.certificate-layout input{font:inherit;min-width:0;width:100%;padding:10px;border-radius:7px;border:1px solid #ddd;box-sizing:border-box}
+.certificate-layout button{font:inherit;font-size:13px;border:0;border-radius:8px;background:#15293b;color:white;padding:12px;cursor:pointer}
+.certificate-layout button:disabled{opacity:.55}
+.certificate-layout p{color:#526274;font-size:13px;overflow-wrap:anywhere}
+.certificate-actions{display:flex;flex-wrap:wrap;gap:10px}
+.nb-print-certificate{display:none}
+@media(max-width:1000px){.certificate-layout{grid-template-columns:minmax(0,1fr)}.certificate-layout input{font-size:16px}}
+@page internship{size:A4 landscape;margin:0}
+@media print{
+ body:has(>.nb-print-certificate)>:not(.nb-print-certificate){display:none!important}
+ body:has(>.nb-print-certificate){margin:0!important;padding:0!important;display:block!important}
+ .nb-print-certificate{page:internship;display:block;width:297mm;print-color-adjust:exact}
+ .nb-print-certificate svg{display:block}
+}

@@ -17,6 +17,7 @@ import journeyRoutes from "./routes/journeyRoutes.js";
 import workflowRoutes from './routes/workflowRoutes.js';
 import portalRoutes from './routes/portalRoutes.js';
 import publicInvoiceRoutes from './routes/publicInvoiceRoutes.js';
+import certificateRoutes from './routes/certificateRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import manualSubscriptionRoutes from "./routes/manualSubscriptionRoutes.js";
@@ -218,6 +219,7 @@ app.use("/api", async (req, res, next) => {
   });
 });
 app.use("/api/auth", authRoutes);
+app.use('/api',certificateRoutes);
 app.use("/api", publicStatsRoutes);
 app.use("/api/platform", platformRoutes);
 app.use("/api", announcementRoutes);

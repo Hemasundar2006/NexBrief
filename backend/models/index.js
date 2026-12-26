@@ -612,6 +612,22 @@ const AccessCodeSchema = new Schema({
   lastUsedAt: Date,
 }, options);
 const AccessCodeModel = mongoose.models.AccessCode || mongoose.model("AccessCode", AccessCodeSchema);
+const CertificateSchema = new Schema({
+  internshipRole: String,
+  startDate: String,
+  endDate: String,
+  udyam: String,
+  certificateId: { type: String, required: true, unique: true, uppercase: true, trim: true, maxlength: 80 },
+  recipient: { type: String, required: true, trim: true, maxlength: 160 },
+  title: { type: String, required: true, trim: true, maxlength: 200 },
+  achievement: { type: String, required: true, trim: true, maxlength: 2000 },
+  issueDate: { type: Date, required: true },
+  signer: { type: String, required: true, trim: true, maxlength: 160 },
+  role: { type: String, required: true, trim: true, maxlength: 160 },
+  status: { type: String, enum: ["active", "revoked"], default: "active", index: true },
+  createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+}, options);
+const CertificateModel = mongoose.models.Certificate || mongoose.model("Certificate", CertificateSchema);
 const BillingTransactionModel =
   mongoose.models.BillingTransaction ||
   mongoose.model("BillingTransaction", BillingTransactionSchema);
@@ -643,6 +659,7 @@ export {
   FeedbackModel,
   ManualSubscriptionRequestModel,
   AccessCodeModel,
+  CertificateModel,
   SubscriptionModel,
   SubscriptionTransactionModel,
   SubscriptionWebhookModel,
