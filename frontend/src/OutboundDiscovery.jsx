@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Download, ExternalLink, Film, Globe2, LoaderCircle, MapPinned, Save, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Download, ExternalLink, Film, Flag, Globe2, LoaderCircle, MapPinned, Save, Search, ShieldCheck, X } from 'lucide-react';
 import { clientFlowApi } from './api';
 import './outbound.css';
+import './outbound-priority0.css';
 
-const initialSearch = { country: 'India', state: '', city: '', category: '', serviceNeed: '', platform: '', contentType: '' };
+const initialSearch = { searchMode: 'standard', country: 'India', state: '', city: '', category: '', serviceNeed: '', platform: '', contentType: '', portfolioUrl: '', portfolioSummary: '', keywords: '' };
 
 function exportText(value) {
   if (Array.isArray(value)) return value.map(item => exportText(item)).filter(Boolean).join('; ');
@@ -49,6 +50,14 @@ function savedIdsForSearch(jobId) {
   }
 }
 
+function prospectKey(item) {
+  return String(item.websiteUrl || item.profileUrl || item.name || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '').trim();
+}
+
+function deduplicateProspects(items) {
+  return [...new Map(items.map(item => [prospectKey(item) || item._id, item])).values()];
+}
+
 export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, serviceRole = 'web-developer' }) {
   const isVideoEditor = serviceRole === 'video-editor';
   const [form, setForm] = useState(initialSearch);
@@ -63,16 +72,21 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [usage, setUsage] = useState(null);
+  const [firstSession, setFirstSession] = useState(() => localStorage.getItem('nexbrief_outbound_first_session_done') !== 'true');
+  const [drafts, setDrafts] = useState({});
+  const [draftingId, setDraftingId] = useState('');
+  const [reminderDates, setReminderDates] = useState({});
 
   const refreshUsage = () => clientFlowApi.usage().then(response => setUsage(response?.data?.data || response?.data || response)).catch(() => {});
 
   const refresh = async (jobId = activeJobId, nextPage = page, contact = contactFilter) => {
     const response = await clientFlowApi.discoveredBusinesses(jobId, nextPage, 50, '', '', contact);
     const savedInBatch = savedIdsForSearch(jobId);
-    const rows = (response?.data || []).filter(item => !savedInBatch.has(item._id));
-    setItems(rows);
+    const rows = deduplicateProspects((response?.data || []).filter(item => !savedInBatch.has(item._id)));
+    const firstSessionRows = firstSession ? rows.slice(0, 3) : rows;
+    setItems(firstSessionRows);
     const pageInfo = response?.pagination || { page: nextPage, pages: 1, total: rows.length };
-    setPagination({ ...pageInfo, total: Math.max(0, pageInfo.total - savedInBatch.size) });
+    setPagination({ ...pageInfo, pages: firstSession ? 1 : pageInfo.pages, total: firstSession ? Math.min(3, pageInfo.total) : Math.max(0, pageInfo.total - savedInBatch.size) });
     setSelected({});
   };
 
@@ -124,19 +138,25 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
     }
   };
 
-  const toggleSelected = id => setSelected(current => ({ ...current, [id]: !current[id] }));
+  const toggleSelected = id => setSelected(current => {
+    if (!current[id] && firstSession && Object.values(current).filter(Boolean).length >= 1) {
+      onError('For your first session, choose one of the three relevant leads.');
+      return current;
+    }
+    return { ...current, [id]: !current[id] };
+  });
 
   const selectVisible = () => {
     const available = items.filter(item => !item.crmLeadId);
     const allSelected = available.length > 0 && available.every(item => selected[item._id]);
     setSelected(current => ({
       ...current,
-      ...Object.fromEntries(available.map(item => [item._id, !allSelected])),
+      ...Object.fromEntries(available.slice(0, firstSession ? 1 : available.length).map(item => [item._id, !allSelected])),
     }));
   };
 
   const saveSelected = async () => {
-    const chosen = items.filter(item => selected[item._id] && !item.crmLeadId);
+    const chosen = items.filter(item => selected[item._id] && !item.crmLeadId).slice(0, firstSession ? 1 : undefined);
     if (!chosen.length) return;
     setSaving(true);
     try {
@@ -154,6 +174,10 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
         setItems(current => current.filter(item => !savedIds.has(item._id)));
         setSelected(current => Object.fromEntries(Object.entries(current).filter(([id]) => !savedIds.has(id))));
         setPagination(current => ({ ...current, total: Math.max(0, current.total - succeeded) }));
+        if (firstSession) {
+          localStorage.setItem('nexbrief_outbound_first_session_done', 'true');
+          setFirstSession(false);
+        }
       }
       if (failed) onError(`${succeeded} saved to Leads. ${failed} could not be saved; select them and try again.`);
       else onToast(`${succeeded} ${succeeded === 1 ? 'lead' : 'leads'} saved. Open Leads to message them one by one.`);
@@ -162,6 +186,35 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateProspect = async (item, input) => {
+    try {
+      await clientFlowApi.updateProspecting(item._id, input);
+      setItems(current => current.filter(row => row._id !== item._id));
+      onToast(input.status === 'not-fit' ? 'Removed from this search. Your feedback was recorded.' : 'Lead updated.');
+    } catch (error) {
+      onError(error.message);
+    }
+  };
+
+  const draftOutreach = async item => {
+    setDraftingId(item._id);
+    try {
+      const response = await clientFlowApi.draftDiscovered(item._id, { kind: 'cold-email', language: 'english', tone: 'friendly' });
+      setDrafts(current => ({ ...current, [item._id]: response?.data?.content || response?.data?.draft?.content || 'Draft created. Open AI drafts to review it.' }));
+      onToast('Personalized draft created for review.');
+    } catch (error) {
+      onError(error.message);
+    } finally {
+      setDraftingId('');
+    }
+  };
+
+  const setReminder = async item => {
+    const value = reminderDates[item._id];
+    if (!value) return onError('Choose a follow-up date first.');
+    await updateProspect(item, { status: 'reviewed', nextFollowUpAt: new Date(`${value}T09:00:00`).toISOString() });
   };
 
   const exportResults = async () => {
@@ -233,12 +286,29 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
         <small>{isVideoEditor ? 'Search for potential clients who publish video content.' : 'Search for businesses that fit your service.'} Limits reset tomorrow.</small>
       </div>
 
+      {firstSession && <section className="nb-outbound-onboarding" aria-labelledby="outbound-start-title">
+        <div><span className="ws-eyebrow">FIRST SEARCH · 3 QUICK DETAILS</span><h3 id="outbound-start-title">Tell NexBrief what a good opportunity looks like.</h3><p>These details make your first results more relevant. You can change them in the search form below.</p></div>
+        <div className="nb-outbound-onboarding-grid">
+          <label><span>01 · Skill or service</span><input placeholder={isVideoEditor ? 'Podcast clips and reels' : 'Website redesign'} onChange={event=>setForm(current=>({...current,serviceNeed:event.target.value}))}/></label>
+          <label><span>02 · Portfolio or experience</span><input placeholder="Portfolio link or one-line experience" onChange={event=>setForm(current=>({...current,keywords:event.target.value}))}/></label>
+          <label><span>03 · Location preference</span><input placeholder="Hyderabad or remote" onChange={event=>setForm(current=>({...current,city:event.target.value}))}/></label>
+        </div>
+      </section>}
+
       <form className="nb-search-panel" onSubmit={runSearch}>
+        <div className="nb-search-mode" role="group" aria-label="Search type">
+          <button type="button" className={form.searchMode === 'standard' ? 'is-active' : ''} onClick={() => setForm(current => ({ ...current, searchMode: 'standard' }))}>Standard search<span>Search by business type and location</span></button>
+          <button type="button" className={form.searchMode === 'portfolio' ? 'is-active' : ''} onClick={() => setForm(current => ({ ...current, searchMode: 'portfolio' }))}>Match my portfolio<span>Find prospects that fit your work</span></button>
+        </div>
         <div className="nb-search-grid">
           <label>Country<input name="country" value={form.country} onChange={updateSearch} required /></label>
           <label>State <span>Optional</span><input name="state" value={form.state} onChange={updateSearch} placeholder="Andhra Pradesh" /></label>
           <label>City or area<input name="city" value={form.city} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. Hyderabad' : 'e.g. Ongole'} minLength={2} required /></label>
-          <label>{isVideoEditor ? 'Potential client type' : 'Business type'}<input name="category" value={form.category} onChange={updateSearch} placeholder={isVideoEditor ? 'e.g. podcasters, coaches, realtors, local brands' : 'e.g. dental clinics'} required /></label>
+          <label>{form.searchMode === 'portfolio' ? 'Target client type' : isVideoEditor ? 'Potential client type' : 'Business type'}<input name="category" value={form.category} onChange={updateSearch} placeholder={form.searchMode === 'portfolio' ? 'e.g. SaaS companies or local brands' : isVideoEditor ? 'e.g. podcasters, coaches, realtors, local brands' : 'e.g. dental clinics'} required /></label>
+          {form.searchMode === 'portfolio' && <>
+            <label>Portfolio link <span>Optional</span><input name="portfolioUrl" type="url" value={form.portfolioUrl} onChange={updateSearch} placeholder="https://yourportfolio.com" /></label>
+            <label className="nb-search-portfolio-summary">What your portfolio shows<input name="portfolioSummary" value={form.portfolioSummary} onChange={updateSearch} placeholder={isVideoEditor ? 'Reels, podcast clips, captions, and YouTube edits' : 'React websites, landing pages, and SaaS dashboards'} /></label>
+          </>}
           {isVideoEditor && <>
             <label>Platform<select name="platform" value={form.platform} onChange={updateSearch}><option value="">Any platform</option><option>YouTube</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option></select></label>
             <label>Content type<select name="contentType" value={form.contentType} onChange={updateSearch}><option value="">Any video content</option><option>Reels and Shorts</option><option>Podcast clips</option><option>Long-form video</option><option>Product videos</option></select></label>
@@ -293,7 +363,7 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
           {items.map(item => {
             const alreadySaved = Boolean(item.crmLeadId);
             return (
-              <article className={`nb-prospect-card${alreadySaved ? ' is-saved' : ''}`} key={item._id}>
+            <article className={`nb-prospect-card${alreadySaved ? ' is-saved' : ''}`} key={item._id}>
                 <label className="nb-prospect-select" aria-label={`Select ${item.name}`}>
                   <input type="checkbox" checked={alreadySaved || Boolean(selected[item._id])} disabled={alreadySaved || saving} onChange={() => toggleSelected(item._id)} />
                 </label>
@@ -303,14 +373,17 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
                     <h4>{item.name}</h4>
                     <p>{[item.category, item.location || item.address].filter(Boolean).join(' · ') || 'Public business listing'}</p>
                   </div>
+                  <span className={`nb-prospect-type ${item.opportunityType === 'open-opportunity' ? 'is-open' : ''}`}>{item.opportunityType === 'open-opportunity' ? 'Open opportunity' : 'Cold prospect'}</span>
                   {alreadySaved && <span className="nb-prospect-saved"><Check size={13} /> In Leads</span>}
                 </div>
 
                 <div className="nb-prospect-details">
+                  {item.opportunityScore != null && <div className="nb-prospect-fit"><strong>{item.opportunityScore}% fit</strong><span>{item.scoreReason || 'Matched your search criteria.'}</span></div>}
+                  <small className="nb-prospect-source-confidence">Source confidence: {item.sourceConfidence || 'medium'} · {item.nextAction || 'Review the source before contacting.'}</small>
                   {item.publicContact?.phone && <a href={`tel:${item.publicContact.phone}`}><span>Phone</span>{item.publicContact.phone}</a>}{item.publicContact?.phoneSourceUrl && <a className="nb-contact-source" href={item.publicContact.phoneSourceUrl} target="_blank" rel="noopener noreferrer">Phone source <ExternalLink size={12}/></a>}
                   {item.publicContact?.email && <a href={`mailto:${item.publicContact.email}`}><span>Email</span>{item.publicContact.email}</a>}{item.publicContact?.emailSourceUrl && <a className="nb-contact-source" href={item.publicContact.emailSourceUrl} target="_blank" rel="noopener noreferrer">Email source <ExternalLink size={12}/></a>}
                   {item.publicContact?.contactFormUrl && <a href={item.publicContact.contactFormUrl} target="_blank" rel="noopener noreferrer"><span>Form</span>Open contact form <ExternalLink size={12}/></a>}
-                  {item.publicContact?.checkedAt && <small className="nb-contact-checked">Contact checked {new Date(item.publicContact.checkedAt).toLocaleDateString()}</small>}
+                  {(item.verifiedAt || item.publicContact?.checkedAt || item.createdAt) && <small className="nb-contact-checked">Verified {new Date(item.verifiedAt || item.publicContact?.checkedAt || item.createdAt).toLocaleDateString()}</small>}
                   {item.address && <p className="nb-prospect-address">{item.address}</p>}
                   {item.rating != null && <small className="nb-prospect-rating">Rating {item.rating}{item.reviewCount != null ? ` · ${item.reviewCount} reviews` : ''}</small>}
                   {!item.publicContact?.phone && !item.publicContact?.email && !item.publicContact?.contactFormUrl && <p className="nb-prospect-no-contact">No public contact found.</p>}
@@ -319,8 +392,14 @@ export default function OutboundDiscovery({ onToast, onError, onFeatureUsed, ser
                 <div className="nb-prospect-buttons">
                   {item.websiteUrl && <a className="ws-button ws-secondary" href={item.websiteUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />{isVideoEditor ? 'Open profile' : 'Open website'}</a>}
                   {item.googleMapsUrl && <a className="ws-button ws-secondary" href={item.googleMapsUrl} target="_blank" rel="noopener noreferrer"><MapPinned size={14} />Open map</a>}
+                  {!alreadySaved && <button type="button" className="ws-button ws-secondary" onClick={() => draftOutreach(item)} disabled={draftingId === item._id}>{draftingId === item._id ? <LoaderCircle size={14} className="ws-spin" /> : <Search size={14} />}{draftingId === item._id ? 'Drafting…' : 'Draft message'}</button>}
+                  {!alreadySaved && <button type="button" className="ws-button ws-secondary" onClick={() => updateProspect(item, { status: 'reviewed' })}><Check size={14} />Mark reviewed</button>}
+                  {!alreadySaved && <button type="button" className="ws-button ws-secondary" onClick={() => updateProspect(item, { status: 'not-fit', note: 'Dismissed from search results.' })}><X size={14} />Dismiss</button>}
+                  {!alreadySaved && <button type="button" className="ws-button ws-secondary" onClick={() => updateProspect(item, { status: 'not-fit', note: 'Reported as invalid or irrelevant.' })}><Flag size={14} />Report invalid</button>}
+                  {!alreadySaved && <div className="nb-prospect-reminder"><label htmlFor={`reminder-${item._id}`}>Follow-up date</label><input id={`reminder-${item._id}`} type="date" value={reminderDates[item._id] || ''} onChange={event => setReminderDates(current => ({ ...current, [item._id]: event.target.value }))}/><button type="button" className="ws-button ws-secondary" onClick={() => setReminder(item)}>Set reminder</button></div>}
                   {alreadySaved && <span className="nb-prospect-saved-note"><Check size={14} />Saved to Leads</span>}
                 </div>
+                {drafts[item._id] && <div className="nb-prospect-draft"><strong>Draft for your review</strong><p>{drafts[item._id]}</p><small>Review and edit it before sending. NexBrief never sends it automatically.</small></div>}
               </article>
             );
           })}

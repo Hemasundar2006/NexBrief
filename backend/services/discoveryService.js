@@ -36,6 +36,12 @@ function searchRoute(query, configuredArgs) {
 
 function discoverySearchText(query) {
   const location = [query.city, query.state, query.country].filter(Boolean).join(", ");
+  if (query.searchMode === "portfolio") {
+    const portfolio = [query.portfolioSummary, query.keywords, query.portfolioUrl].filter(Boolean).join(" | ");
+    const target = query.category || "businesses, brands, creators, and teams";
+    const need = query.serviceNeed || "work related to the portfolio capabilities";
+    return `Find potential customers for a freelance ${query.role === "video-editor" ? "video editor" : "web developer"}: ${target} in or near ${location}. Match them to this portfolio and experience: ${portfolio}. Service to offer: ${need}. Return businesses or people who could realistically buy this work. Exclude freelancers and agencies offering the same service. Return their public profile or business website URLs.`;
+  }
   if (query.role === "video-editor") {
     const format = query.contentType ? `who publish ${query.contentType}` : "who regularly publish video content";
     const platform = query.platform ? `on ${query.platform}` : "on public social or video platforms";
@@ -44,6 +50,17 @@ function discoverySearchText(query) {
     return `Find potential customers for a freelance video editor: ${niche} in or near ${location}, ${format} ${platform}. ${offer}. Return people or businesses that publish content and could buy editing help. Exclude video editors, editing agencies, post-production providers, and other editing-service vendors. Return their public profile or business website URLs.`;
   }
   return [query.category, query.keywords, query.serviceNeed, query.city, query.state, query.country].filter(Boolean).join(" ");
+}
+
+function portfolioTerms(query) {
+  if (query.searchMode !== "portfolio") return [];
+  return [query.portfolioSummary, query.keywords, query.serviceNeed]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase()
+    .split(/[^a-z0-9+#.-]+/)
+    .map(term => term.replace(/^\.+|\.+$/g, ""))
+    .filter(term => term.length >= 3 && !new Set(["the", "and", "for", "with", "from", "your", "this", "that", "work", "project", "portfolio", "experience", "website", "business", "service"]).has(term));
 }
 
 async function discoverWithAgentReach(query) {
@@ -121,6 +138,11 @@ export function matchesDiscoveryQuery(business, query) {
   const categoryMatch = categoryWords.length === 0 || categoryWords.some((word) => [word, word.replace(/s$/, ""), ...(categoryAliases[word] || [])].some((term) => text.includes(term)));
   const city = String(query.city || "").trim().toLowerCase();
   const cityMatch = !city || [city, ...(cityAliases[city] || [])].some((term) => text.includes(term));
+  if (query.searchMode === "portfolio") {
+    const terms = portfolioTerms(query);
+    const portfolioMatch = terms.length === 0 || terms.some(term => text.includes(term));
+    return cityMatch && (categoryMatch || portfolioMatch);
+  }
   return categoryMatch && cityMatch;
 }
 
@@ -160,6 +182,12 @@ function normalizeBusinesses(source, query) {
         category ? `Service match: ${category}` : "",
       ].filter(Boolean);
       const signals = query.role === "video-editor" ? videoSignals : webSignals;
+      const matchedPortfolioTerms = portfolioTerms(query).filter(term => text.includes(term)).slice(0, 4);
+      if (query.searchMode === "portfolio") {
+        signals.push(matchedPortfolioTerms.length
+          ? `Portfolio match: ${matchedPortfolioTerms.join(", ")}`
+          : "Matched the portfolio search brief");
+      }
       const suggestedService = query.role === "video-editor"
         ? (query.serviceNeed || (/podcast/.test(text) ? "Podcast clips and short-form editing" : "Video editing and content repurposing"))
         : (query.serviceNeed || "Website redesign and conversion improvements");
@@ -168,6 +196,9 @@ function normalizeBusinesses(source, query) {
       const phoneCandidate = String(sourceContact.phone || business.phone || business.contactPhone || business.contact_phone || raw.phone || "").trim();
       const sourceUrl = profileUrl || String(business.sourceUrl || raw.sourceUrl || "").trim();
       const sourceIsHttps = /^https:\/\//i.test(sourceUrl);
+      const opportunityType = /\b(hiring|looking for|need(?:s)?|seeking|project|open brief|collaborat(?:e|ion))\b/i.test(text)
+        ? "open-opportunity"
+        : "cold-prospect";
       const publicContact = {
         ...( /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCandidate) ? { email: emailCandidate, ...(sourceIsHttps ? { emailSourceUrl: sourceContact.emailSourceUrl || sourceUrl } : {}) } : {} ),
         ...( /^[+\d][\d\s().-]{6,24}$/.test(phoneCandidate) && phoneCandidate.replace(/\D/g, "").length >= 7 ? { phone: phoneCandidate, ...(sourceIsHttps ? { phoneSourceUrl: sourceContact.phoneSourceUrl || sourceUrl } : {}) } : {} ),
@@ -190,8 +221,14 @@ function normalizeBusinesses(source, query) {
         role: query.role,
         suggestedService,
         opportunitySignals: signals,
-        opportunityScore: Math.min(100, query.role === "video-editor" ? 58 + signals.length * 9 : 55 + signals.length * 8),
+        opportunityScore: Math.min(100, query.searchMode === "portfolio"
+          ? 58 + matchedPortfolioTerms.length * 10 + signals.length * 5
+          : query.role === "video-editor" ? 58 + signals.length * 9 : 55 + signals.length * 8),
         scoreReason: signals.length ? signals.join(" · ") : `Matched your ${query.role === "video-editor" ? "video editing" : "web development"} search criteria.`,
+        opportunityType,
+        sourceConfidence: sourceIsHttps ? "high" : "low",
+        verifiedAt: new Date(),
+        nextAction: opportunityType === "open-opportunity" ? "Review the source and prepare a relevant message." : "Review the public source before deciding whether to save.",
       };
     })
     .filter((business) => business.name && business.providerId && (isBusinessWebsite(business.websiteUrl) || (query.role === "video-editor" && isPublicCreatorProfile(business.websiteUrl))));

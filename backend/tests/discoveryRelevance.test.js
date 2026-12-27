@@ -13,3 +13,17 @@ test("discovery accepts common category and city variants", () => {
   assert.equal(matchesDiscoveryQuery({ title: "Best dentists in Bengaluru" }, { category: "dental clinic", city: "Bangalore" }), true);
   assert.equal(matchesDiscoveryQuery({ title: "Fitness studio in Bangalore" }, { category: "gym", city: "Bengaluru" }), true);
 });
+
+test("portfolio discovery accepts a portfolio capability match", () => {
+  assert.equal(matchesDiscoveryQuery(
+    { title: "SaaS startup hiring a React developer", description: "Need a new dashboard", location: "Hyderabad" },
+    { searchMode: "portfolio", category: "SaaS companies", city: "Hyderabad", portfolioSummary: "React dashboards and web applications" },
+  ), true);
+});
+
+test("portfolio discovery rejects unrelated city results", () => {
+  assert.equal(matchesDiscoveryQuery(
+    { title: "SaaS startup hiring a React developer", description: "Need a new dashboard", location: "Chennai" },
+    { searchMode: "portfolio", category: "SaaS companies", city: "Hyderabad", portfolioSummary: "React dashboards and web applications" },
+  ), false);
+});

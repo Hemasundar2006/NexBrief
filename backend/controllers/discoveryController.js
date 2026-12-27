@@ -25,12 +25,19 @@ const discoverySchema = z.object({
   city: z.string().trim().min(2).max(100),
   category: z.string().trim().min(2).max(120),
   keywords: z.string().trim().max(200).optional(),
+  searchMode: z.enum(["standard", "portfolio"]).default("standard"),
+  portfolioUrl: z.string().trim().url().max(500).optional(),
+  portfolioSummary: z.string().trim().max(1200).optional(),
   role: z.enum(["web-developer", "video-editor"]).default("web-developer"),
   platform: z.string().trim().max(80).optional(),
   contentType: z.string().trim().max(120).optional(),
   postingFrequency: z.string().trim().max(80).optional(),
   serviceNeed: z.string().trim().max(160).optional(),
   limit: z.number().int().min(1).max(100).default(20),
+}).superRefine((value, context) => {
+  if (value.searchMode === "portfolio" && !value.portfolioUrl && !value.portfolioSummary && !value.keywords) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["portfolioSummary"], message: "Add a portfolio link or a short description of your work." });
+  }
 });
 const prospectingUpdateSchema = z.object({
   status: z.enum(["new", "reviewed", "contacted", "replied", "qualified", "not-fit"]).optional(),
@@ -448,15 +455,9 @@ export async function generateOutreach(req, res) {
   })
     .sort({ createdAt: -1 })
     .lean();
-  if (!latestAudit && business.role !== "video-editor")
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "AUDIT_REQUIRED",
-          message: "Complete a website audit before generating outreach.",
-        },
-      });
+  // A website audit is useful evidence, but it must not block the first
+  // session. The draft can be based on public profile signals and the user
+  // can still open an audit separately before sending anything.
   const quota = await reserveQuota(req, "outreach", 1);
   if (!quota)
     return res

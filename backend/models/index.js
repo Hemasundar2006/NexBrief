@@ -283,6 +283,10 @@ const DiscoveredBusinessSchema = new Schema(
     role: { type: String, enum: ["web-developer", "video-editor"] },
     suggestedService: { type: String, maxlength: 200 },
     opportunitySignals: { type: [String], default: [] },
+    opportunityType: { type: String, enum: ["open-opportunity", "cold-prospect"], default: "cold-prospect" },
+    sourceConfidence: { type: String, enum: ["high", "medium", "low"], default: "medium" },
+    verifiedAt: Date,
+    nextAction: { type: String, maxlength: 240 },
     publicContact: { type: Schema.Types.Mixed, default: {} },
     contactRevealed: { type: Boolean, default: false },
     auditStatus: {

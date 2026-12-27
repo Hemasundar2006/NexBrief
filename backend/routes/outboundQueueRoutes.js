@@ -26,8 +26,11 @@ router.get('/queue', requirePermission('leads:read'), asyncHandler(async (req, r
     LeadModel.find({ workspaceId, ...outbound }).select('_id stage outboundStatus nextActionAt').lean(),
   ]);
   const leadIds = leads.map(lead => lead._id);
-  const paidIds = leadIds.length ? await ProposalModel.distinct('leadId', { workspaceId, leadId: { $in: leadIds }, paymentStatus: { $in: ['Deposit paid', 'Partially paid', 'Paid in full'] } }) : [];
-  const summary = { saved: leads.length, contacted: leads.filter(item => ['contacted','replied','qualified'].includes(item.outboundStatus)).length, replied: leads.filter(item => ['replied','qualified'].includes(item.outboundStatus)).length, qualified: leads.filter(item => item.outboundStatus === 'qualified' || item.stage === 'Won').length, won: leads.filter(item => item.stage === 'Won').length, paymentRecorded: paidIds.length, due: leads.filter(item => item.nextActionAt && new Date(item.nextActionAt) <= new Date() && !['Won','Lost'].includes(item.stage) && item.outboundStatus !== 'not-fit').length };
+  const [paidIds, proposalSentIds] = leadIds.length ? await Promise.all([
+    ProposalModel.distinct('leadId', { workspaceId, leadId: { $in: leadIds }, paymentStatus: { $in: ['Deposit paid', 'Partially paid', 'Paid in full'] } }),
+    ProposalModel.distinct('leadId', { workspaceId, leadId: { $in: leadIds }, status: { $nin: ['Draft', 'draft'] } }),
+  ]) : [[], []];
+  const summary = { saved: leads.length, contacted: leads.filter(item => ['contacted','replied','qualified'].includes(item.outboundStatus)).length, replied: leads.filter(item => ['replied','qualified'].includes(item.outboundStatus)).length, qualified: leads.filter(item => item.outboundStatus === 'qualified' || item.stage === 'Won').length, won: leads.filter(item => item.stage === 'Won').length, proposalSent: proposalSentIds.length, paymentRecorded: paidIds.length, due: leads.filter(item => item.nextActionAt && new Date(item.nextActionAt) <= new Date() && !['Won','Lost'].includes(item.stage) && item.outboundStatus !== 'not-fit').length };
   res.json({ data: items, pagination: { page, pages: Math.ceil(total / limit), total }, summary });
 }));
 
