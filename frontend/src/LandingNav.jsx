@@ -18,6 +18,7 @@ export default function LandingNav({ active = '' }) {
     { label: 'Features', href: '/features', id: 'features' },
     { label: 'How it works', href: '/how-it-works', id: 'how-it-works' },
     { label: 'Pricing', href: '/pricing', id: 'pricing' },
+    { label: 'Internships', href: '/internships', id: 'internships' },
     { label: 'Testimonials', href: '/testimonials', id: 'testimonials' },
     { label: 'Founder', href: '/founder', id: 'founder' },
   ];

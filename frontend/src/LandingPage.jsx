@@ -3,6 +3,7 @@ import {ArrowRight,ArrowLeft,Code2,Film,Sparkles,Users,FileText,Check,ChevronDow
 import OpportunitySearch from './OpportunitySearch.jsx';
 import FullJourney from './FullJourney.jsx';
 import LandingNav from './LandingNav.jsx';
+import './internships.css';
 import LandingFooter from './LandingFooter.jsx';
 import {api} from './api.js';
 import './dub-theme.css';
@@ -29,6 +30,7 @@ export default function LandingPage(){
  <LandingNav />
  <main><section className="rd-hero"><div className="rd-float-chip rd-float-left"><Code2/><span>Web projects<br/><b>Lead → paid</b></span></div><div className="rd-float-chip rd-float-right"><Film/><span>Creator work<br/><b>Brief → deposit</b></span></div><div className="rd-audience"><button className={!video?'chosen':''} onClick={()=>setVideo(false)}>WEB DEVELOPER</button><button className="rd-switch-arrow" aria-label="Switch to web developer" onClick={()=>setVideo(false)}><ArrowLeft size={14}/></button><button role="switch" aria-checked={video} aria-label="Video editor mode" className={`rd-toggle ${video?'switched':''}`} onClick={()=>setVideo(!video)}><span/></button><button className="rd-switch-arrow" aria-label="Switch to video editor" onClick={()=>setVideo(true)}><ArrowRight size={14}/></button><button className={video?'chosen':''} onClick={()=>setVideo(true)}>VIDEO EDITOR</button></div><span className="rd-eyebrow-pill">THE CLIENT WORKSPACE FOR INDEPENDENT CREATIVES</span><h1>Maybe it’s time to<br/><span>turn leads into paid work.</span></h1><p>A simple CRM for freelance web developers and video editors to manage leads, follow-ups, proposals, and deposits—all in one place.</p><OpportunitySearch key={String(video)} video={video}/>{platformStats&&<div className="rd-counts" aria-label="NexBrief platform counts"><div><b>{platformStats.registeredUsers.toLocaleString()}</b><span>registered users</span></div><div><b>{platformStats.payingCustomers.toLocaleString()}</b><span>paying customers</span></div></div>}</section>
  <div className="rd-audiences"><small>BUILT FOR PEOPLE WHO MAKE GREAT THINGS</small><p className="rd-audience-note">One focused CRM for independent freelancers.</p><div><span><Code2/> Web developers</span><span><Film/> Video editors</span><span><Sparkles/> Independent creatives</span></div><div className="rd-audience-counts"><span><b>2</b> core audiences</span><span><b>1</b> clear client workflow</span><span><b>0</b> marketplace noise</span></div></div>
+ <section className="nb-intern-banner"><div><small>NEXBRIEF INTERNSHIPS</small><h2>Build your first project with our team.</h2><p>Explore open roles and apply as a student. No NexBrief account needed.</p></div><a href="/internships">Apply Now ↗</a></section>
  <StudentFirstSession />
  <FullJourney video={video}/>
  <section className="rd-demo-section" id="demo" aria-labelledby="demo-title">

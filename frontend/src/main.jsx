@@ -18,6 +18,8 @@ if (rawPath.startsWith('/proposal/')) {
   Page = lazy(() => import('./CertificateVerificationPage.jsx'));
 } else if (rawPath === "/" || rawPath === "") {
   Page = lazy(() => import("./LandingEntry.jsx"));
+} else if (rawPath === "/internships") {
+  Page = lazy(() => import("./Internships.jsx"));
 } else if (rawPath === "/features") {
   Page = lazy(() => import("./FeaturesPage.jsx"));
 } else if (rawPath === "/how-it-works" || rawPath === "/how") {

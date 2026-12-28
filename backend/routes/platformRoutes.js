@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { adminInternships } from "./internships.js";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { WorkspaceModel, UserModel, AuditModel } from "../models/index.js";
@@ -20,6 +21,7 @@ router.use(requireAuth, (req, res, next) => req.user.platformOwner
   ? next()
   : res.status(403).json({error:{code:"PLATFORM_OWNER_REQUIRED",message:"Platform account access is required."}}));
 
+router.use("/internships", adminInternships);
 router.get("/settings", asyncHandler(async (_req, res) => {
   const settings = await getPlatformSettings();
   res.json({ data: settings });

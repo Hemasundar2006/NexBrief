@@ -10,6 +10,7 @@ import privacyRoutes from "./routes/privacyRoutes.js";
 import waitlistRoutes from "./routes/waitlistRoutes.js";
 import discoveryRoutes from "./routes/discoveryRoutes.js";
 import platformRoutes from "./routes/platformRoutes.js";
+import { publicInternships } from "./routes/internships.js";
 import publicStatsRoutes from "./routes/publicStatsRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import outboundQueueRoutes from "./routes/outboundQueueRoutes.js";
@@ -84,6 +85,7 @@ Allow: /
 Allow: /features
 Allow: /how-it-works
 Allow: /pricing
+Allow: /internships
 Allow: /testimonials
 Allow: /founder
 Allow: /start-free
@@ -98,6 +100,7 @@ Sitemap: https://www.nexbrief.in/sitemap.xml
 app.get("/sitemap.xml", (_req, res) => {
   res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://www.nexbrief.in/internships</loc></url>
   <url>
     <loc>https://www.nexbrief.in/</loc>
     <lastmod>2026-11-13</lastmod>
@@ -221,6 +224,7 @@ app.use("/api", async (req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use('/api',certificateRoutes);
 app.use("/api", publicStatsRoutes);
+app.use("/api/internships", publicInternships);
 app.use("/api/platform", platformRoutes);
 app.use("/api", announcementRoutes);
 // Public waitlist routes must be registered before any catch-all /api router

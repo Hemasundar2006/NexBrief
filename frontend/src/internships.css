@@ -1,0 +1,24 @@
+.reaidy-page .nb-intern-banner,.reaidy-page .nb-intern{width:min(1120px,91%);margin:48px auto;text-align:left;color:#171717}
+.reaidy-page .nb-intern-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border:1px solid #dededb;border-radius:24px;background:#fff;padding:clamp(22px,4vw,48px)}
+.nb-intern-banner h2{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em;margin:10px 0}
+.nb-intern header{max-width:750px;padding:60px 0 32px}
+.nb-intern header h1{font-size:clamp(38px,6vw,70px);line-height:1.04;letter-spacing:-.06em;margin:16px 0}
+.nb-intern p,.nb-intern-banner p,.intern-admin .intern-row p{color:#545451;line-height:1.6;margin:12px 0}
+.intern-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:4vw;align-items:start}
+.intern-layout h3{margin:28px 0 8px;font-size:14px;color:#676764}
+.intern-layout section{min-width:0}
+.intern-layout section>a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 6px;border-bottom:1px solid #ddd;color:#171717;text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+.intern-layout section>a span{font-size:12px;white-space:nowrap}
+.intern-layout section>a:hover,.intern-layout section>a[aria-current]{background:#e9f8cc}
+#application,.intern-row{background:white;border:1px solid #ddd;border-radius:18px;padding:clamp(16px,3vw,32px);scroll-margin-top:110px;overflow-wrap:anywhere}
+.intern-fields{display:grid;gap:15px;margin-top:18px;max-width:640px;grid-template-columns:minmax(0,1fr)}
+.intern-fields label{display:grid;gap:7px;color:#282825;font-size:14px;text-align:left;min-width:0}
+.intern-fields :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0;border:1px solid #d8d8d6;border-radius:9px;background:white;padding:11px;font:inherit;color:#171717}
+.intern-fields label.intern-check{display:flex;align-items:start;line-height:1.5}
+.intern-fields .intern-check input{width:auto;margin-top:4px}
+.intern-fields button,.reaidy-page .nb-intern-banner a,.intern-admin>button,.nb-intern button{background:#171717;color:white;text-decoration:none;padding:14px 20px;border:0;border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+.intern-row{margin:12px 0;padding:18px}
+.intern-row summary{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;cursor:pointer;align-items:center}
+.intern-row summary b{background:#eef6df;padding:7px 12px;border-radius:20px;font-size:12px}
+.intern-fields [role=alert]{color:#a22222}
+@media(max-width:760px){.intern-layout,.intern-row summary{grid-template-columns:minmax(0,1fr)}.intern-fields :is(input,textarea,select){font-size:16px}.intern-row summary b{justify-self:start}.nb-intern header{padding-top:32px}}

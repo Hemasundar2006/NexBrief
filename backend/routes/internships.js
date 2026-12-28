@@ -1,0 +1,105 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { createHash } from 'node:crypto';
+import { rateLimit } from '../middleware/security.js';
+import { asyncHandler } from '../middleware/errors.js';
+import { sendEmail } from '../services/smtpService.js';
+
+const Roles = mongoose.model('InternshipRoles', new mongoose.Schema({_id:String, titles:[String]}));
+const schema = new mongoose.Schema({
+  name:String, email:String, phone:String, college:String, course:String, role:String,
+  portfolio:String, motivation:String, status:{type:String,default:'Applied'},
+  invite:mongoose.Schema.Types.Mixed, offer:mongoose.Schema.Types.Mixed,
+  invitedAt:Date, shortlistedAt:Date, offeredAt:Date, sendingAt:Date
+},{timestamps:true});
+schema.index({email:1,role:1},{unique:true});
+const Application = mongoose.model('InternshipApplication',schema);
+export const groups = {
+  Technical: ['Software Development Intern','UI/UX Design Intern','Product Testing & QA Intern','Data Research & Analysis Intern','AI & Automation Intern'],
+  Product: ['Product Analyst Intern','Product Management Intern','UX Research Intern'],
+  'Business & Marketing': ['Business Development Intern','Digital Marketing Intern','Market Research Intern','Content Creation Intern','Social Media Management Intern','Growth Marketing Intern','Community Management Intern']
+};
+const titles = async () => (await Roles.findById('open').lean())?.titles ?? Object.values(groups).flat();
+const line = z.string().trim().min(2).max(100).regex(/^[^\r\n<>]+$/);
+export const application = z.object({
+  name:line,email:z.string().trim().email().max(254).toLowerCase(),
+  phone:z.string().trim().regex(/^\+?[\d ()-]{7,22}$/).refine(v=>v.replace(/\D/g,'').length>=7),
+  college:line,course:line,role:line,
+  portfolio:z.union([z.literal(''),z.string().trim().url().max(500).regex(/^https:\/\//i)]).optional(),
+  motivation:z.string().trim().min(10).max(1500),consent:z.literal(true)
+});
+const date = z.string().regex(/^\d{4}-\d\d-\d\d$/).refine(v=>Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v));
+const note = z.string().trim().max(2000).optional();
+export const actions = {
+  invite:z.object({link:z.string().trim().regex(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/),
+    day:date,time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),note})
+    .refine(v=>Date.parse(v.day+'T'+v.time+':00+05:30')>Date.now()),
+  shortlist:z.object({completed:z.literal(true)}),
+  offer:z.object({start:date,end:date,mode:line,stipend:line,signatory:line,note}).refine(v=>v.end>=v.start)
+};
+const bad = (res,message,status=400)=>res.status(status).json({error:{message}});
+export const publicInternships = Router();
+export const adminInternships = Router();
+publicInternships.get('/',asyncHandler(async(req,res)=>res.set('Cache-Control','no-store').json({data:await titles(),groups})));
+publicInternships.post('/',rateLimit(10,60000),asyncHandler(async(req,res)=>{
+  const input=application.safeParse(req.body);
+  if(!input.success) return bad(res,'Check your details, phone number and HTTPS portfolio link.');
+  if(!(await titles()).includes(input.data.role)) return bad(res,'This role is closed. Refresh to see open roles.');
+  try { await Application.create(input.data); }
+  catch(e){ if(e.code!==11000) throw e; }
+  res.status(201).json({message:'Thank you for applying! We keep one application per email and role. Watch your inbox for interview updates.'});
+}));
+adminInternships.put('/roles',asyncHandler(async(req,res)=>{
+  const input=z.array(line).max(40).safeParse(req.body.titles);
+  if(!input.success || new Set(input.data.map(v=>v.toLowerCase())).size!==input.data.length) return bad(res,'Use distinct role names, each 2–100 characters.');
+  await Roles.updateOne({_id:'open'},{$set:{titles:input.data}},{upsert:true});
+  res.json({data:input.data});
+}));
+adminInternships.get('/',asyncHandler(async(req,res)=>{
+  const page=Math.max(1,parseInt(req.query.page,10)||1);
+  const filter=req.query.shortlist==='true'?{shortlistedAt:{$ne:null}}:{};
+  const [data,total,roles]=await Promise.all([Application.find(filter).sort({_id:-1}).skip((page-1)*30).limit(30).lean(),Application.countDocuments(filter),titles()]);
+  res.set('Cache-Control','no-store').json({data,total,roles});
+}));
+
+const escape = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+export function letter(person,action,v){
+  const invite=action==='invite';
+  const subject=invite?'NexBrief internship interview':'NexBrief internship offer letter';
+  const text=invite?
+    ['Dear '+person.name+',','Thank you for applying for the '+person.role+' position at NexBrief. We would like to meet you on Google Meet.',
+      v.day+' at '+v.time+' IST (India)',v.link,'Please join five minutes early and have a project or work sample ready.',v.note,'All the best!','NexBrief Hiring Team']:
+    ['Dear '+person.name+',','We are pleased to offer you the position of '+person.role+' at NexBrief.',
+      'Internship period: '+v.start+' to '+v.end,'Work arrangement: '+v.mode,'Stipend: '+v.stipend,v.note,
+      'Please reply to this email to confirm your acceptance. We look forward to working with you.',
+      v.signatory,'NexBrief','Reference: NB-'+person._id];
+  const paragraphs=text.filter(Boolean);
+  const html='<div style="max-width:600px;margin:auto;padding:28px;border:1px solid #ddd;font:16px/1.6 Arial;color:#171717"><b>nexbrief.</b><h2>'+subject+'</h2>'+
+    paragraphs.map(p=>invite&&p===v.link?'<a style="display:inline-block;background:#161616;color:white;padding:12px 20px;border-radius:10px" href="'+v.link+'">Join Google Meet</a>':'<p>'+escape(p).replaceAll('\n','<br>')+'</p>').join('')+'</div>';
+  return {to:person.email,subject,text:paragraphs.join('\n\n'),html,key:'intern-'+person._id+'-'+createHash('sha256').update(html).digest('hex')};
+}
+adminInternships.post('/:id/:action',asyncHandler(async(req,res)=>{
+  const {id,action}=req.params;
+  if(!mongoose.isObjectIdOrHexString(id)||!Object.hasOwn(actions,action))return bad(res,'Unknown application or action.');
+  const parsed=actions[action].safeParse(req.body);
+  if(!parsed.success)return bad(res,action==='invite'?'Use a Google Meet link without query parameters and a future time in IST.':'Check all fields and the date range.');
+  const status={invite:'Applied',shortlist:'Invited',offer:'Shortlisted'}[action];
+  const conflict=()=>bad(res,'This application has changed or is being processed. Refresh the list.',409);
+  if(action==='shortlist'){
+    const row=await Application.findOneAndUpdate({_id:id,status},{$set:{status:'Shortlisted',shortlistedAt:new Date()}},{returnDocument:'after'});
+    return row?res.json({data:row}):conflict();
+  }
+  const sendingAt=new Date();
+  const person=await Application.findOneAndUpdate({_id:id,status,$or:[{sendingAt:null},{sendingAt:{$lt:new Date(Date.now()-120000)}}]},{$set:{sendingAt}});
+  if(!person)return conflict();
+  const lock={_id:id,status,sendingAt};
+  try { await sendEmail(letter(person,action,parsed.data)); }
+  catch(e){
+    await Application.updateOne(lock,{$unset:{sendingAt:1}});
+    return bad(res,e.code==='RESEND_NOT_CONFIGURED'?'Configure Resend and the sender address first.':'Email was not confirmed. Check Resend before retrying.',502);
+  }
+  const update=action==='invite'?{status:'Invited',invitedAt:new Date()}:{status:'Offer sent',offeredAt:new Date()};
+  const row=await Application.findOneAndUpdate(lock,{$set:{...update,[action]:parsed.data},$unset:{sendingAt:1}},{returnDocument:'after'});
+  return row?res.json({data:row}):conflict();
+}));

@@ -11,7 +11,7 @@ function senderAddress() {
 export function smtpReady() { return configured; }
 const adminRecipient = () => process.env.ADMIN_NOTIFICATION_EMAIL || 'nexbrief@zohomail.in';
 
-async function sendEmail({ to, subject, text, html, key }) {
+export async function sendEmail({ to, subject, text, html, key }) {
   if (!configured) throw Object.assign(new Error('Resend is not configured.'), { code: 'RESEND_NOT_CONFIGURED' });
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
