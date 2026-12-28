@@ -67,6 +67,6 @@ export default function Internships(){
           </form>}
         </section>
       </div>}
-    </main><LandingFooter/>
+    </main><LandingFooter includeWaitlist={false}/>
   </div>;
 }
