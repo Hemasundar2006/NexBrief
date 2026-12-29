@@ -10,6 +10,8 @@ const Roles = mongoose.model('InternshipRoles', new mongoose.Schema({_id:String,
 const schema = new mongoose.Schema({
   name:String, email:String, phone:String, college:String, course:String, role:String,
   portfolio:String, motivation:String, status:{type:String,default:'Applied'},
+  source:{type:String,enum:['website','email'],default:'website'},
+  lastMessage:{subject:String,sentAt:Date},
   invite:mongoose.Schema.Types.Mixed, offer:mongoose.Schema.Types.Mixed,
   invitedAt:Date, shortlistedAt:Date, offeredAt:Date, sendingAt:Date
 },{timestamps:true});
@@ -50,6 +52,20 @@ publicInternships.post('/',rateLimit(10,60000),asyncHandler(async(req,res)=>{
   catch(e){ if(e.code!==11000) throw e; }
   res.status(201).json({message:'Thank you for applying! We keep one application per email and role. Watch your inbox for interview updates.'});
 }));
+const manualApplication=application.pick({name:true,email:true,role:true,portfolio:true})
+  .extend({phone:application.shape.phone.optional()}).strict();
+adminInternships.post('/manual',asyncHandler(async(req,res)=>{
+  const input=manualApplication.safeParse(req.body);
+  if(!input.success)return bad(res,'Check the name, email, phone and résumé link.');
+  if(!(await titles()).includes(input.data.role))return bad(res,'Choose an open role. Refresh to see the latest roles.');
+  try{
+    const data=await Application.create({...input.data,source:'email'});
+    res.status(201).json({data});
+  }catch(e){
+    if(e.code!==11000)throw e;
+    return bad(res,'This email already has an application for that role. Open the existing application to send mail.',409);
+  }
+}));
 adminInternships.put('/roles',asyncHandler(async(req,res)=>{
   const input=z.array(line).max(40).safeParse(req.body.titles);
   if(!input.success || new Set(input.data.map(v=>v.toLowerCase())).size!==input.data.length) return bad(res,'Use distinct role names, each 2–100 characters.');
@@ -64,6 +80,24 @@ adminInternships.get('/',asyncHandler(async(req,res)=>{
 }));
 
 const escape = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const messageSchema=z.object({subject:line,body:z.string().trim().min(2).max(3000)}).strict();
+adminInternships.post('/:id/message',rateLimit(10),asyncHandler(async(req,res)=>{
+  const input=messageSchema.safeParse(req.body);
+  if(!input.success||!mongoose.isObjectIdOrHexString(req.params.id))return bad(res,'Check the email subject and message.');
+  const person=await Application.findById(req.params.id).lean();
+  if(!person)return bad(res,'Application not found.',404);
+  const {subject,body}=input.data;
+  const text=['Dear '+person.name+',',body,'NexBrief Hiring Team'].join('\n\n');
+  const html='<div style="max-width:600px;font:16px/1.6 Arial;color:#171717"><b>nexbrief.</b><p>'+escape(text).replaceAll('\n','<br>')+'</p></div>';
+  const key='applicant-'+person._id+'-'+createHash('sha256').update(JSON.stringify([subject,text])).digest('hex');
+  try{
+    await sendEmail({to:person.email,subject,text,html,key});
+  }catch{
+    return bad(res,'Email was not confirmed. Check Resend before retrying.',502);
+  }
+  const data=await Application.findOneAndUpdate({_id:person._id},{$set:{lastMessage:{subject,sentAt:new Date()}}},{returnDocument:'after'});
+  res.json({data});
+}));
 export function letter(person,action,v){
   const invite=action==='invite';
   const subject=invite?'NexBrief internship interview':'NexBrief internship offer letter';

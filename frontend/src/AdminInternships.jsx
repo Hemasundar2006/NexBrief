@@ -3,7 +3,69 @@ import {api} from './api';
 import './internships.css';
 
 const path='/platform/internships';
-function Candidate({person:p,onChange}){
+function AddApplicant({roles,onAdded}){
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  async function save(event){
+    event.preventDefault();
+    const fields=Object.fromEntries(new FormData(event.currentTarget));
+    if(!fields.phone.trim())delete fields.phone;
+    setBusy(true);
+    setError('');
+    try{
+      const {data}=await api(path+'/manual',{method:'POST',body:JSON.stringify(fields)});
+      onAdded(data);
+    }catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  return <details className="intern-row">
+    <summary><strong>+ Add applicant</strong></summary>
+    <p>For résumés received by email. Saving opens the applicant’s details without sending mail.</p>
+    {roles.length?<form className="intern-fields" onSubmit={save}>
+      <label>Full name<input name="name" required minLength={2} maxLength={100}/></label>
+      <label>Email address<input name="email" type="email" required maxLength={254}/></label>
+      <label>Internship role<select name="role" required defaultValue=""><option value="">Choose a role</option>{roles.map(role=><option key={role}>{role}</option>)}</select></label>
+      <label>Phone (optional)<input name="phone" type="tel" maxLength={22}/></label>
+      <label>Résumé or portfolio link (optional)<input name="portfolio" type="url" placeholder="https://…" maxLength={500}/></label>
+      {error&&<span role="alert">{error}</span>}
+      <button disabled={busy}>{busy?'Saving…':'Save applicant'}</button>
+    </form>:<p>Open a role below to add an applicant.</p>}
+  </details>;
+}
+
+function ManualEmail({person,onChange}){
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  async function send(event){
+    event.preventDefault();
+    const form=event.currentTarget;
+    const fields=Object.fromEntries(new FormData(form));
+    if(!window.confirm('Send “'+fields.subject+'” to '+person.name+' ('+person.email+')?'))return;
+    setBusy(true);
+    setMessage('');
+    try{
+      const {data}=await api(path+'/'+person._id+'/message',{method:'POST',body:JSON.stringify(fields)});
+      form.reset();
+      onChange(data);
+      setMessage('Email sent to '+person.email);
+    }catch(e){setMessage(e.message);}
+    finally{setBusy(false);}
+  }
+  return <details className="intern-row"><summary>Write email</summary>
+    <form className="intern-fields" onSubmit={send}>
+      <strong>To {person.email}</strong>
+      <label>Subject<input name="subject" required minLength={2} maxLength={100}/></label>
+      <span>Dear {person.name},</span>
+      <label>Message<textarea required name="body" rows={5} minLength={2} maxLength={3000}/></label>
+      <span>NexBrief Hiring Team</span>
+      <small>This email keeps the current application status.</small>
+      <button disabled={busy}>{busy?'Sending…':'Send email'}</button>
+      <span role="status">{message}</span>
+    </form>
+  </details>;
+}
+
+function Candidate({person:p,onChange,expanded}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const action={Applied:'invite',Invited:'shortlist',Shortlisted:'offer'}[p.status];
@@ -20,11 +82,13 @@ function Candidate({person:p,onChange}){
     }catch(e){setError(e.message);}
     finally{setBusy(false);}
   }
-  return <details className="intern-row">
-    <summary><strong>{p.name}</strong><span>{p.role}</span><b>{p.status}</b></summary>
-    <p>{p.email} · {p.phone}<br/>{p.college} · {p.course}<br/>Applied {new Date(p.createdAt).toLocaleDateString('en-IN')}</p>
+  return <details className="intern-row" open={expanded}>
+    <summary><strong>{p.name}{p.source==='email'&&<small> · Via email</small>}</strong><span>{p.role}</span><b>{p.status}</b></summary>
+    <p>{[p.email,p.phone,p.college,p.course].filter(Boolean).join(' · ')}<br/>Added {new Date(p.createdAt).toLocaleDateString('en-IN')}</p>
     {p.portfolio&&<a href={p.portfolio} target="_blank" rel="noreferrer">Open portfolio or résumé ↗</a>}
-    <p>{p.motivation}</p>
+    {p.motivation&&<p>{p.motivation}</p>}
+    {p.lastMessage?.sentAt&&<p>Last manual email · {p.lastMessage.subject} · {new Date(p.lastMessage.sentAt).toLocaleString('en-IN')}</p>}
+    <ManualEmail person={p} onChange={onChange}/>
     {p.invite&&<p>Interview · {p.invite.day} at {p.invite.time} IST · <a href={p.invite.link} target="_blank" rel="noreferrer">Join Meet ↗</a></p>}
     {p.offer&&<p>Offer sent to {p.email} on {new Date(p.offeredAt).toLocaleDateString('en-IN')}<br/>{p.offer.start} – {p.offer.end} · {p.offer.mode} · {p.offer.stipend}<br/>{p.offer.note}<br/>{p.offer.signatory}</p>}
     {action&&<form className="intern-fields" key={action} onSubmit={submit}>
@@ -52,6 +116,7 @@ function Candidate({person:p,onChange}){
 export default function AdminInternships({shortlist,preview}){
   const [page,setPage]=useState(1);
   const [revision,setRevision]=useState(0);
+  const [added,setAdded]=useState('');
   const [result,setResult]=useState(null);
   const [message,setMessage]=useState('');
   const [saving,setSaving]=useState(false);
@@ -70,6 +135,7 @@ export default function AdminInternships({shortlist,preview}){
     setSaving(true);
     try{
       await api(path+'/roles',{method:'PUT',body:JSON.stringify({titles})});
+      setResult(old=>old&&({...old,roles:titles}));
       setMessage('Open roles updated.');
     }catch(e){setMessage(e.message);}
     finally{setSaving(false);}
@@ -80,11 +146,16 @@ export default function AdminInternships({shortlist,preview}){
     {preview?<p>Applicant records are private in preview mode.</p>:<>
       <button onClick={()=>setRevision(n=>n+1)}>Refresh list</button>
       <p role="status">{message||(!result?'Loading applications…':result.total+' applicants')}</p>
+      {result&&!shortlist&&<AddApplicant roles={result.roles} onAdded={person=>{
+        setAdded(person._id);
+        setPage(1);
+        setRevision(n=>n+1);
+      }}/>}
       {result&&!shortlist&&<details className="intern-row"><summary>Manage open roles</summary>
         <form className="intern-fields" onSubmit={saveRoles}><label>One role per line. Remove a line to close that role without deleting applications.<textarea rows={8} name="titles" defaultValue={result.roles.join('\n')}/></label><button disabled={saving}>Save open roles</button></form>
       </details>}
-      {result?.data.map(p=><Candidate key={p._id} person={p} onChange={updated=>{
-        setResult(old=>({...old,data:old.data.map(row=>row._id===updated._id?updated:row)}));
+      {result?.data.map(p=><Candidate key={p._id} person={p} expanded={added===p._id} onChange={updated=>{
+        setResult(old=>old&&({...old,data:old.data.map(row=>row._id===updated._id?updated:row)}));
         setMessage(updated.name+' · '+updated.status);
       }}/>)}
       {page>1&&<button onClick={()=>setPage(page-1)}>Previous</button>}

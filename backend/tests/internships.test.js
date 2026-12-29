@@ -45,10 +45,11 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   t.mock.method(mongoose.model('InternshipRoles'),'findById',()=>({lean:()=>null}));
   t.mock.method(model,'create',async data=>{
     if(row)throw Object.assign(new Error(),{code:11000});
-    row={...data,_id:id,status:'Applied'};
+    return row={...data,_id:id,status:'Applied'};
   });
+  t.mock.method(model,'findById',()=>({lean:()=>row}));
   t.mock.method(model,'findOneAndUpdate',async(filter,update)=>{
-    if(row.status!==filter.status||filter.$or&&row.sendingAt)return null;
+    if(filter.status&&row.status!==filter.status||filter.$or&&row.sendingAt)return null;
     Object.assign(row,update.$set);
     if(update.$unset)delete row.sendingAt;
     return row;
@@ -80,4 +81,29 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   assert.deepEqual(mails[1].to,['test@example.com']);
   assert.ok(mails[1].text.includes(student.role));
   assert.equal(row.status,'Offer sent');
+
+  row=null;
+  const manual={name:student.name,email:student.email,role:student.role};
+  assert.equal((await call('/platform/internships/manual',manual)).status,401);
+  assert.equal((await call('/public',manual)).status,400);
+  assert.equal((await call('/admin/manual',{...manual,status:'Shortlisted'})).status,400);
+  assert.equal((await call('/admin/manual',{...manual,role:'Closed'})).status,400);
+  assert.equal((await call('/admin/manual',manual)).status,201);
+  assert.equal(row.source,'email');
+  assert.equal((await call('/admin/manual',manual)).status,409);
+  assert.equal(mails.length,2);
+  const message={subject:'Your résumé',body:'Thanks for sharing <sample>.'};
+  assert.equal((await call('/platform/internships/'+id+'/message',message)).status,401);
+  assert.equal((await call(route+'message',{...message,to:'other@example.com'})).status,400);
+  fail=true;
+  assert.equal((await call(route+'message',message)).status,502);
+  assert.equal(row.lastMessage,undefined);
+  fail=false;
+  assert.equal((await call(route+'message',message)).status,200);
+  assert.equal(row.lastMessage.subject,message.subject);
+  assert.equal(row.status,'Applied');
+  assert.deepEqual(mails[2].to,['test@example.com']);
+  assert.match(mails[2].html,/&lt;sample&gt;/);
+  assert.equal((await call(route+'invite',invite)).status,200);
+  assert.equal(row.status,'Invited');
 });
