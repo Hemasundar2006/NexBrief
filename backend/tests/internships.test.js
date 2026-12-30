@@ -47,7 +47,7 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
     if(row)throw Object.assign(new Error(),{code:11000});
     return row={...data,_id:id,status:'Applied'};
   });
-  t.mock.method(model,'findById',()=>({lean:()=>row}));
+  t.mock.method(model,'findById',()=>({select(field){assert.equal(field,'+sentOfferPdf');return this;},lean:()=>row}));
   t.mock.method(model,'findOneAndUpdate',async(filter,update)=>{
     if(filter.status?.$in?!filter.status.$in.includes(row.status):filter.status&&row.status!==filter.status)return null;
     if(filter.$or&&row.sendingAt)return null;
@@ -77,6 +77,8 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   assert.equal((await call('/admin?role=A&role=B')).status,400);
   assert.equal((await call(route+'offer',offer)).status,409);
   assert.equal((await call(route+'preview',offer)).status,409);
+  assert.equal((await call('/platform/internships/'+id+'/offer-pdf')).status,401);
+  assert.equal((await call(route+'offer-pdf')).status,404);
   assert.equal((await call(route+'invite',invite)).status,502);
   assert.equal(row.status,'Applied');
   fail=false;
@@ -101,6 +103,14 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   assert.deepEqual(mails[1].to,['test@example.com']);
   assert.ok(mails[1].text.includes(student.role));
   assert.equal(row.status,'Offer sent');
+  assert.equal(model.schema.path('sentOfferPdf').options.select,false);
+  assert.equal(row.sentOfferPdf,mails[1].attachments[0].content);
+  const download=await call(route+'offer-pdf');
+  assert.match(download.headers.get('cache-control'),/no-store/);
+  assert.deepEqual(await download.json(),{pdf:mails[1].attachments[0].content});
+  delete row.sentOfferPdf;
+  assert.deepEqual(await (await call(route+'offer-pdf')).json(),{pdf:preview.pdf,regenerated:true});
+  assert.equal(mails.length,2);
   assert.equal((await (await call('/admin?shortlist=true&status=Offer%20sent')).json()).total,1);
 
   row=null;

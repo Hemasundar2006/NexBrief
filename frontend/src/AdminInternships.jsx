@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {api} from './api';
-import {BriefcaseBusiness, ChevronDown, Inbox, Mail, Plus, RefreshCw, X} from 'lucide-react';
+import {BriefcaseBusiness, ChevronDown, Download, Inbox, Mail, Plus, RefreshCw, X} from 'lucide-react';
 import './internships.css';
 import './internship-admin.css';
 
@@ -67,6 +67,37 @@ function ManualEmail({person,onChange}){
   </details>;
 }
 
+function pdfUrl(pdf){
+  const bytes=Uint8Array.from(atob(pdf),ch=>ch.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+}
+
+function SentOfferDownload({person}){
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  async function download(){
+    setBusy(true);
+    setMessage('');
+    try{
+      const {pdf,regenerated}=await api(path+'/'+person._id+'/offer-pdf');
+      const link=document.createElement('a');
+      link.download='NexBrief-Offer-'+person.name.replace(/[^\p{L}\p{N}-]+/gu,'-')+'-'+person._id.slice(-6)+'.pdf';
+      const url=pdfUrl(pdf);
+      link.href=url;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      if(regenerated)setMessage('Recreated from the saved offer details.');
+    }catch(e){setMessage(e.message);}
+    finally{setBusy(false);}
+  }
+  return <div className="intern-fields">
+    <button type="button" disabled={busy} onClick={download}><Download size={16}/>{busy?'Preparing PDF…':'Download offer letter (PDF)'}</button>
+    {message&&<small role="status">{message}</small>}
+  </div>;
+}
+
 function Candidate({person:p,onChange,expanded}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -87,8 +118,7 @@ function Candidate({person:p,onChange,expanded}){
     try{
       const result=await api(path+'/'+p._id+'/'+step,{method:'POST',body:JSON.stringify(body)});
       if(step==='preview'){
-        const bytes=Uint8Array.from(atob(result.pdf),ch=>ch.charCodeAt(0));
-        setPreview({issued:result.issued,url:URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}))});
+        setPreview({issued:result.issued,url:pdfUrl(result.pdf)});
         return;
       }
       setPreview(null);
@@ -123,6 +153,7 @@ function Candidate({person:p,onChange,expanded}){
     <strong>{{invite:'Schedule interview',shortlist:'Interview decision',offer:'Prepare offer'}[action]||'Decision sent'}</strong>
     {p.invite&&<p>Interview · {p.invite.day} at {p.invite.time} IST · <a href={p.invite.link} target="_blank" rel="noreferrer">Join Meet ↗</a></p>}
     {p.offer&&<p>Offer sent to {p.email} on {new Date(p.offeredAt).toLocaleDateString('en-IN')}<br/>{p.offer.start} – {p.offer.end} · {p.offer.mode} · {p.offer.stipend}<br/>{p.offer.note}<br/>{p.offer.signatory}</p>}
+    {p.status==='Offer sent'&&<SentOfferDownload person={p}/>}
     {p.rejectedAt&&<p>Rejection emailed on {new Date(p.rejectedAt).toLocaleString('en-IN')}<br/>{p.rejection?.note}</p>}
     {action&&<form hidden={reject} style={reject?{display:'none'}:undefined} className="intern-fields" key={action} onSubmit={submit} onChange={()=>setPreview(null)}>
       {action==='invite'&&<>

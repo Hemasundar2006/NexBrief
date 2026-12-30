@@ -14,6 +14,7 @@ const schema = new mongoose.Schema({
   source:{type:String,enum:['website','email'],default:'website'},
   lastMessage:{subject:String,sentAt:Date},
   invite:mongoose.Schema.Types.Mixed, offer:mongoose.Schema.Types.Mixed,
+  sentOfferPdf:{type:String,select:false},
   invitedAt:Date, shortlistedAt:Date, offeredAt:Date, sendingAt:Date,
   rejectedAt:Date, rejection:mongoose.Schema.Types.Mixed
 },{timestamps:true});
@@ -132,6 +133,19 @@ export function letter(person,action,v){
     paragraphs.map(p=>invite&&p===v.link?'<a style="display:inline-block;background:#161616;color:white;padding:12px 20px;border-radius:10px" href="'+v.link+'">Join Google Meet</a>':'<p>'+escape(p).replaceAll('\n','<br>')+'</p>').join('')+'</div>';
   return {to:person.email,subject,text:paragraphs.join('\n\n'),html,key:'intern-'+person._id+'-'+createHash('sha256').update(html).digest('hex')};
 }
+adminInternships.get('/:id/offer-pdf',asyncHandler(async(req,res)=>{
+  if(!mongoose.isObjectIdOrHexString(req.params.id))return bad(res,'Unknown application.');
+  const person=await Application.findById(req.params.id).select('+sentOfferPdf').lean();
+  if(person?.status!=='Offer sent')return bad(res,'No sent offer found.',404);
+  res.set('Cache-Control','private, no-store');
+  if(person.sentOfferPdf)return res.json({pdf:person.sentOfferPdf});
+  // Older applications stored the terms but did not archive the attachment.
+  if(!person.offer?.issued)return bad(res,'The original offer details are incomplete.',409);
+  try{
+    const pdf=await offerPdf(person,person.offer);
+    return res.json({pdf:pdf.toString('base64'),regenerated:true});
+  }catch{return bad(res,'Could not recreate this offer letter.',422);}
+}));
 adminInternships.post('/:id/preview',asyncHandler(async(req,res)=>{
   if(!mongoose.isObjectIdOrHexString(req.params.id))return bad(res,'Unknown application.');
   const input=actions.offer.safeParse(req.body);
@@ -183,7 +197,7 @@ adminInternships.post('/:id/:action',asyncHandler(async(req,res)=>{
   }
   const update=action==='invite'?{status:'Invited',invitedAt:new Date(),invite:details}
     :action==='reject'?{status:'Rejected',rejectedAt:new Date(),rejection:details}
-    :{status:'Offer sent',offeredAt:new Date(),offer:details};
+    :{status:'Offer sent',offeredAt:new Date(),offer:details,sentOfferPdf:mail.attachments[0].content};
   const row=await Application.findOneAndUpdate(lock,{$set:update,$unset:{sendingAt:1}},{returnDocument:'after'});
   return row?res.json({data:row}):conflict();
 }));
