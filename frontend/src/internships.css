@@ -21,4 +21,12 @@
 .intern-row summary{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;cursor:pointer;align-items:center}
 .intern-row summary b{background:#eef6df;padding:7px 12px;border-radius:20px;font-size:12px}
 .intern-fields [role=alert]{color:#a22222}
+.intern-admin .intern-fields .intern-decline{background:white;color:#922b27;border:1px solid #edcccc}
+.intern-admin .intern-fields button:disabled{opacity:.6;cursor:wait}
+.intern-admin .intern-filters{max-width:none;grid-template-columns:minmax(135px,1fr) minmax(200px,2fr) auto auto;align-items:end;gap:12px}
+.intern-admin .intern-filters button{font-size:14px;padding:13px 16px}
+.intern-admin .intern-filters button:first-of-type{background:white;border:1px solid #ddd;color:#333}
+.intern-admin .intern-filters button:disabled{cursor:default}
+@media(max-width:1024px){.intern-admin .intern-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.intern-admin .intern-filters label{grid-column:1/-1}}
 @media(max-width:760px){.intern-layout,.intern-row summary{grid-template-columns:minmax(0,1fr)}.intern-fields :is(input,textarea,select){font-size:16px}.intern-row summary b{justify-self:start}.nb-intern header{padding-top:32px}}

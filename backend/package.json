@@ -10,6 +10,7 @@
     "check": "node --check server.js"
   },
   "dependencies": {
+    "pdfkit": "^0.21.0",
     "archiver": "^8.0.0",
     "cors": "latest",
     "dotenv": "latest",

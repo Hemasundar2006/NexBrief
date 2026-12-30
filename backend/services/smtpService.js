@@ -11,12 +11,12 @@ function senderAddress() {
 export function smtpReady() { return configured; }
 const adminRecipient = () => process.env.ADMIN_NOTIFICATION_EMAIL || 'nexbrief@zohomail.in';
 
-export async function sendEmail({ to, subject, text, html, key }) {
+export async function sendEmail({ to, subject, text, html, key, attachments, replyTo }) {
   if (!configured) throw Object.assign(new Error('Resend is not configured.'), { code: 'RESEND_NOT_CONFIGURED' });
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
-    body: JSON.stringify({ from: senderAddress(), to: [to], subject, text, html }),
+    body: JSON.stringify({ from: senderAddress(), to: [to], subject, text, html, attachments, reply_to:replyTo }),
     signal: AbortSignal.timeout(20000),
   });
   const body = await response.json().catch(() => ({}));

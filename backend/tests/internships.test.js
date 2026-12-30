@@ -9,7 +9,7 @@ process.env.REDIS_URL='';
 const {publicInternships,adminInternships,groups,actions,application}=await import('../routes/internships.js');
 const student={name:'Test Student',email:'TEST@example.com',phone:'9876543210',college:'Test College',course:'BTech',role:groups.Technical[0],motivation:'I built a web app.',consent:true};
 const invite={link:'https://meet.google.com/abc-defg-hij',day:'2099-06-23',time:'15:30',note:'<img src=x>'};
-const offer={start:'2099-07-01',end:'2099-08-01',mode:'Remote',stipend:'Test amount',signatory:'Test Founder'};
+const offer={start:'2099-07-01',end:'2099-08-01',mode:'Remote',stipend:'₹5000 per month',team:'Product',project:'the dashboard',schedule:'Weekdays IST',supervisor:'Test Founder',deadline:'2099-06-29',responsibilities:'You will test new features.',issued:(await import('../services/offerPdf.js')).indiaDay()};
 
 test('15 roles, input validation and interview links',()=>{
   assert.equal(new Set(Object.values(groups).flat()).size,15);
@@ -49,25 +49,39 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   });
   t.mock.method(model,'findById',()=>({lean:()=>row}));
   t.mock.method(model,'findOneAndUpdate',async(filter,update)=>{
-    if(filter.status&&row.status!==filter.status||filter.$or&&row.sendingAt)return null;
+    if(filter.status?.$in?!filter.status.$in.includes(row.status):filter.status&&row.status!==filter.status)return null;
+    if(filter.$or&&row.sendingAt)return null;
     Object.assign(row,update.$set);
     if(update.$unset)delete row.sendingAt;
     return row;
   });
   t.mock.method(model,'updateOne',async()=>{delete row.sendingAt;});
-  t.mock.method(model,'find',filter=>({sort(){return this},skip(){return this},limit(){return this},lean(){return filter.shortlistedAt&&!row.shortlistedAt?[]:[row]}}));
-  t.mock.method(model,'countDocuments',()=>1);
+  const matches=filter=>(!filter.shortlistedAt||row.shortlistedAt)&&(!filter.role||filter.role===row.role)
+    &&(!filter.status||filter.status===row.status||filter.status.$in?.includes(row.status));
+  t.mock.method(model,'find',filter=>({sort(){return this},skip(){return this},limit(){return this},lean(){return matches(filter)?[row]:[]}}));
+  t.mock.method(model,'countDocuments',filter=>matches(filter)?1:0);
+  t.mock.method(model,'distinct',()=>['Closed role',student.role]);
   assert.equal((await call('/platform/internships')).status,401);
   assert.equal((await call('/platform/internships/'+id+'/invite',invite)).status,401);
   assert.equal((await (await call('/public')).json()).data.length,15);
   assert.equal((await call('/public',{...student,role:'Unknown'})).status,400);
   for(let i=0;i<2;i++)assert.equal((await call('/public',student)).status,201);
   assert.equal((await (await call('/admin')).json()).data[0].name,student.name);
+  const query='/admin?status=Applied&role='+encodeURIComponent(student.role);
+  const filtered=await (await call(query)).json();
+  assert.equal(filtered.total,1);
+  assert.ok(filtered.filterRoles.includes('Closed role'));
+  assert.equal(filtered.filterRoles.filter(role=>role===student.role).length,1);
+  assert.equal((await (await call('/admin?status=Applied&role=Closed%20role')).json()).total,0);
+  assert.equal((await call('/admin?shortlist=true&status=Rejected')).status,400);
+  assert.equal((await call('/admin?role=A&role=B')).status,400);
   assert.equal((await call(route+'offer',offer)).status,409);
+  assert.equal((await call(route+'preview',offer)).status,409);
   assert.equal((await call(route+'invite',invite)).status,502);
   assert.equal(row.status,'Applied');
   fail=false;
   assert.equal((await call(route+'invite',invite)).status,200);
+  assert.equal((await (await call(query)).json()).data.length,0);
   assert.equal((await call(route+'invite',invite)).status,409);
   assert.match(mails[0].html,/Join Google Meet/);
   assert.match(mails[0].text,/15:30 IST/);
@@ -75,12 +89,19 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   assert.equal((await call(route+'shortlist',{completed:false})).status,400);
   assert.equal((await call(route+'shortlist',{completed:true})).status,200);
   assert.equal((await (await call('/admin?shortlist=true')).json()).data[0].role,student.role);
+  const preview=await (await call(route+'preview',offer)).json();
+  assert.ok(Buffer.from(preview.pdf,'base64').toString('ascii',0,5)==='%PDF-');
+  assert.equal(mails.length,1);
+  assert.equal((await call(route+'offer',{...offer,issued:'2000-01-01'})).status,409);
   assert.equal((await call(route+'offer',offer)).status,200);
+  assert.equal(mails[1].attachments[0].content,preview.pdf);
+  assert.equal((await call(route+'reject',{})).status,409);
   assert.equal((await call(route+'offer',offer)).status,409);
   assert.equal(mails.length,2);
   assert.deepEqual(mails[1].to,['test@example.com']);
   assert.ok(mails[1].text.includes(student.role));
   assert.equal(row.status,'Offer sent');
+  assert.equal((await (await call('/admin?shortlist=true&status=Offer%20sent')).json()).total,1);
 
   row=null;
   const manual={name:student.name,email:student.email,role:student.role};
@@ -106,4 +127,15 @@ test('HTTP application → invite → shortlist → offer with isolated storage 
   assert.match(mails[2].html,/&lt;sample&gt;/);
   assert.equal((await call(route+'invite',invite)).status,200);
   assert.equal(row.status,'Invited');
+  fail=true;
+  assert.equal((await call(route+'reject',{})).status,502);
+  assert.equal(row.status,'Invited');
+  fail=false;
+  assert.equal((await call(route+'reject',{note:'Thanks <sample>'})).status,200);
+  assert.equal(row.status,'Rejected');
+  assert.match(mails.at(-1).html,/not to move forward/);
+  assert.match(mails.at(-1).html,/&lt;sample&gt;/);
+  assert.equal(mails.at(-1).attachments,undefined);
+  assert.equal((await call(route+'reject',{})).status,409);
+  assert.equal((await call(route+'shortlist',{completed:true})).status,409);
 });

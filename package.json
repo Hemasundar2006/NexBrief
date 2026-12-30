@@ -24,6 +24,7 @@
     "mongoose": "latest",
     "nodemailer": "^10.5.0",
     "paytmchecksum": "^1.5.1",
+    "pdfkit": "^0.21.0",
     "qrcode.react": "^4.2.0",
     "react": "latest",
     "react-dom": "latest",
