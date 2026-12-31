@@ -1,0 +1,356 @@
+/* Shared surfaces and controls across member, admin, public, and account pages. */
+:root {
+  --nb-ui-ink: #181918;
+  --nb-ui-muted: #696b67;
+  --nb-ui-line: #e3e4e1;
+  --nb-ui-canvas: #f8f8f6;
+  --nb-ui-paper: #fff;
+  --nb-ui-focus: #566a87;
+}
+
+:is(.workspace,.main-admin-shell,.auth-page,.inquiry,.reaidy-page,.legal-shell,.paid-feedback-page,.certificate-verification) {
+  font-family: Inter, 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  color: var(--nb-ui-ink);
+}
+
+/* Keep the screenshot's quiet white card treatment throughout the product. */
+.workspace :is(.ws-card,.ws-metric,.ws-account-card,.ws-settings-card),
+.main-admin-shell :is(.admin-table,.main-admin-setting,.main-admin-note,.main-admin-empty,.admin-usage-summary article,.admin-billing-summary article),
+.auth-page .auth-card,
+.paid-feedback-page .paid-feedback-card,
+.certificate-verification .verification-page-content,
+.inquiry :is(section,.portal-grid article,section>article),
+.reaidy-page :is(.nb-intern-banner,#application,.rd-cards article,.rd-plan-card:not(.featured),.rd-outbound-preview,.rd-flow-panel,.rd-full-journey-shell),
+.legal-shell .legal-sections {
+  background: var(--nb-ui-paper);
+  border: 1px solid var(--nb-ui-line);
+  border-radius: 15px;
+  box-shadow: 0 2px 12px #14141405;
+}
+
+.workspace :is(.ws-card,.ws-metric),
+.main-admin-shell :is(.admin-table,.main-admin-setting,.main-admin-note,.main-admin-empty) {
+  min-width: 0;
+}
+
+.workspace .ws-card-toolbar {
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.workspace .ws-lead-filters {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.workspace .ws-lead-filters :is(.ws-search,.ws-date-filter) {
+  min-height: 40px;
+  border: 1px solid var(--nb-ui-line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.workspace .ws-lead-list-detailed {
+  overflow: hidden;
+  border: 1px solid var(--nb-ui-line);
+  border-radius: 13px;
+}
+
+.workspace .ws-lead-list-detailed :is(.ws-lead-columns,.ws-lead-row) {
+  display: grid;
+  grid-template-columns: 36px minmax(180px,1.5fr) minmax(90px,.65fr) minmax(90px,.8fr) minmax(70px,.55fr) minmax(104px,.7fr);
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-columns {
+  grid-template-columns: minmax(180px,1.5fr) minmax(90px,.65fr) minmax(90px,.8fr) minmax(70px,.55fr) minmax(104px,.7fr);
+  padding-left: 64px;
+  background: var(--nb-ui-canvas);
+  color: #656863;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-row {
+  border-top: 1px solid var(--nb-ui-line);
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-row-main strong {
+  font-size: 12px;
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-row-main small {
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-actions {
+  justify-self: end;
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-stage {
+  max-width: none;
+  font-size: 11px;
+}
+
+.workspace .ws-lead-list-detailed .ws-lead-value {
+  font-size: 12px;
+}
+
+.workspace :is(.flow-card,.flow-task-card,.proposal-list-card,.nb-prospect-card,.outbound-queue-card,.ws-proposal,.ws-lead-card) {
+  min-width: 0;
+  border: 1px solid var(--nb-ui-line);
+  border-radius: 13px;
+  background: var(--nb-ui-paper);
+  box-shadow: none;
+}
+
+.workspace :is(.flow-list-row,.flow-row,.inquiry-recent-row) {
+  border-color: var(--nb-ui-line);
+}
+
+.workspace :is(.nb-prospect-toolbar,.analytics-toolbar,.ws-card-toolbar) {
+  flex-wrap: wrap;
+}
+
+.workspace :is(.nb-prospect-filter,.nb-contact-filter,.outbound-queue-filter) {
+  min-width: 0;
+  border-color: var(--nb-ui-line);
+  border-radius: 9px;
+}
+
+/* Web developer workspace keeps one readable rhythm from overview to delivery. */
+.ws-web-workspace .ws-page {
+  max-width: 1360px;
+  padding-block: 26px 36px;
+}
+
+.ws-web-workspace .ws-heading {
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.ws-web-workspace .ws-heading h1 {
+  margin-top: 6px;
+  font-size: clamp(27px,3vw,36px);
+  line-height: 1.15;
+}
+
+.ws-web-workspace .ws-heading>div>p {
+  max-width: 650px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ws-web-workspace :is(.ws-overview-grid,.ws-lower-row,.ws-settings,.ws-ai-layout) {
+  gap: 16px;
+}
+
+.ws-web-workspace :is(.ws-card,.ws-metric,.ws-lower-card,.ws-kanban-column) {
+  border-color: var(--nb-ui-line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ws-web-workspace .ws-card-toolbar {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--nb-ui-line);
+}
+
+.ws-web-workspace .ws-proposals {
+  gap: 12px;
+}
+
+.ws-web-workspace .ws-proposal {
+  padding: 18px;
+}
+
+.ws-web-workspace .ws-proposal-data {
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .ws-web-workspace .ws-page { padding: 18px 14px 28px; }
+  .ws-web-workspace .ws-heading { gap: 12px; }
+  .ws-web-workspace .ws-card-toolbar { align-items: stretch; }
+  .ws-web-workspace .ws-lead-filters { width: 100%; }
+  .ws-web-workspace .ws-lead-filters :is(.ws-search,.ws-date-filter) { width: 100%; }
+  .ws-web-workspace .ws-proposal-data { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+.workspace :is(.ws-form,.ws-settings-form,.ws-ai-controls) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.main-admin-shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.auth-page .auth-card :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.paid-feedback-page :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.inquiry :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.reaidy-page .intern-fields :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #d8dad7;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--nb-ui-ink);
+  box-shadow: none;
+}
+
+:is(.workspace,.main-admin-shell,.auth-page,.inquiry,.reaidy-page,.paid-feedback-page,.certificate-verification,.legal-shell) :is(input,select,textarea,button,a):focus-visible {
+  outline: 2px solid var(--nb-ui-focus);
+  outline-offset: 2px;
+}
+
+.workspace .ws-button,
+.main-admin-shell button,
+.auth-page .auth-submit,
+.paid-feedback-page .paid-feedback-submit,
+.inquiry button,
+.reaidy-page .intern-fields button {
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.workspace .ws-button:is(.ws-primary),
+.auth-page .auth-submit,
+.paid-feedback-page .paid-feedback-submit,
+.inquiry button,
+.reaidy-page .intern-fields button {
+  background: #181918;
+  color: #fff;
+}
+
+.main-admin-shell .admin-table-head {
+  background: var(--nb-ui-canvas);
+  color: var(--nb-ui-muted);
+  border-bottom: 1px solid var(--nb-ui-line);
+}
+
+.main-admin-shell .admin-table-row {
+  border-color: var(--nb-ui-line);
+}
+
+.workspace .ws-page,
+.main-admin-shell .main-admin-page {
+  color: var(--nb-ui-ink);
+}
+
+.workspace :is(.ws-heading,.ws-section-header),
+.main-admin-shell :is(.hire-head,.main-admin-setting) {
+  gap: 16px;
+}
+
+.workspace :is(.ws-heading h1,.ws-section-header h2),
+.main-admin-shell .main-admin-page h1,
+.reaidy-page :is(.rd-page-hero h1,.rd-title h2),
+.inquiry h1 {
+  letter-spacing: -.045em;
+}
+
+.workspace :is(.ws-section-header p,.ws-muted),
+.main-admin-shell :is(.main-admin-page>p,.main-admin-setting small),
+.reaidy-page :is(.rd-title p,.rd-plan-description),
+.inquiry section>p {
+  color: var(--nb-ui-muted);
+  line-height: 1.55;
+}
+
+.main-admin-shell .admin-table,
+.main-admin-shell .hire-list,
+.workspace .ws-card {
+  box-shadow: none;
+}
+
+.main-admin-shell :is(.admin-table-head,.hire-labels) {
+  background: var(--nb-ui-canvas);
+  color: #626560;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.main-admin-shell :is(.admin-table-row,.hire-person) {
+  border-color: var(--nb-ui-line);
+}
+
+.main-admin-shell :is(.admin-table-row:hover,.hire-person>summary:hover),
+.workspace :is(.ws-lead-row:hover,.ws-activity-item:hover) {
+  background: #fafaf9;
+}
+
+.reaidy-page .rd-cards article,
+.reaidy-page .rd-plan-card:not(.featured) {
+  box-shadow: none;
+}
+
+.reaidy-page .rd-plan-card.featured {
+  color: #fff;
+}
+
+.reaidy-page .intern-layout section>a {
+  min-height: 55px;
+  border-color: var(--nb-ui-line);
+}
+
+.reaidy-page .intern-layout section>a:hover,
+.reaidy-page .intern-layout section>a[aria-current] {
+  background: var(--nb-ui-canvas);
+}
+
+.legal-shell .legal-sections {
+  gap: 0;
+  overflow: hidden;
+}
+
+.legal-shell .legal-sections section {
+  padding-inline: clamp(18px,3vw,30px);
+}
+
+.auth-page .auth-card,
+.inquiry section {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace .ws-button,
+  .reaidy-page .rd-plan-card {
+    transition: none;
+    animation: none;
+  }
+}
+
+.main-admin-shell .main-admin-page,
+.workspace .ws-page {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .workspace .ws-lead-list-detailed .ws-lead-columns { display: none; }
+  .workspace .ws-lead-list-detailed .ws-lead-row {
+    grid-template-columns: 34px minmax(0,1fr) auto;
+    row-gap: 8px;
+    padding: 14px;
+  }
+  .workspace .ws-lead-list-detailed .ws-lead-row-main { grid-column: 2/4; }
+  .workspace .ws-lead-list-detailed .ws-interest { grid-column: 2; margin-left: 0; }
+  .workspace .ws-lead-list-detailed .ws-lead-stage { grid-column: 3; justify-self: end; }
+  .workspace .ws-lead-list-detailed .ws-lead-value { grid-column: 2; }
+  .workspace .ws-lead-list-detailed .ws-lead-actions { grid-column: 3; width: auto; margin-left: 0; }
+  .main-admin-shell .main-admin-page,
+  .workspace .ws-page,
+  .inquiry section,
+  .auth-page .auth-card {
+    max-width: 100%;
+  }
+
+  .workspace :is(.ws-form,.ws-settings-form,.ws-ai-controls) :is(input,select,textarea),
+  .main-admin-shell :is(input,select,textarea),
+  .auth-page .auth-card :is(input,select,textarea),
+  .paid-feedback-page :is(input,select,textarea),
+  .inquiry :is(input,select,textarea),
+  .reaidy-page .intern-fields :is(input,select,textarea) {
+    font-size: 16px;
+  }
+}

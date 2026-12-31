@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import "./ui-consistency.css";
 import { WorkspaceSkeleton } from "./SkeletonLoader.jsx";
 
 const rawPath = window.location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
